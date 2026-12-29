@@ -54,7 +54,7 @@
     }
     .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
     .row-between { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
-    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
     .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
     @media (max-width: 680px) {
@@ -341,7 +341,7 @@
     }
     .modal {
       width: 100%;
-      max-width: 480px;
+      max-width: 540px;
       max-height: 90vh;
       overflow-y: auto;
       background: #fff;
@@ -865,6 +865,14 @@
           <input id="keg-lokasi-nama" type="text" placeholder="Contoh: Lapangan Apel Kemenag Lubuklinggau" required />
         </div>
         <div class="field">
+          <label>Cari Lokasi / Tempat</label>
+          <div class="row" style="gap:6px; flex-wrap:nowrap;">
+            <input id="keg-search-loc" type="text" placeholder="Contoh: MAN 1 Lubuklinggau" style="flex:1; min-width:0;" />
+            <button type="button" id="btn-keg-search-loc" class="btn btn-outline btn-sm" style="white-space:nowrap;">Cari</button>
+          </div>
+          <div id="keg-search-results" class="hidden" style="border:1px solid var(--line); border-radius:10px; margin-top:6px; max-height:160px; overflow-y:auto; background:#fff;"></div>
+        </div>
+        <div class="field">
           <label>Titik Lokasi di Peta (klik peta atau geser pin)</label>
           <div id="keg-map" class="map-picker"></div>
           <div class="row" style="gap:8px;">
@@ -874,8 +882,8 @@
             <span id="keg-coord-label" class="muted small" style="flex:1; text-align:right;">Belum dipilih</span>
           </div>
         </div>
-        <input id="keg-lat" type="hidden" required />
-        <input id="keg-lng" type="hidden" required />
+        <input id="keg-lat" type="hidden" />
+        <input id="keg-lng" type="hidden" />
         <div class="field">
           <label>Radius Maksimal (meter)</label>
           <input id="keg-radius" type="number" min="10" max="10000" value="100" required />
@@ -1491,7 +1499,8 @@
       state.gps = null;
       resetPhotoUI();
 
-      if (state.todayAbsen) {
+      const isAdmin = state.profile?.role === "super_admin";
+      if (state.todayAbsen && !isAdmin) {
         $("absen-form-card").classList.add("hidden");
         $("absen-already-card").classList.remove("hidden");
         $("absen-already-card").innerHTML = `
@@ -1573,7 +1582,11 @@
       $("btn-get-gps").disabled = false;
       $("btn-start-cam").disabled = false;
       $("absen-info-bar").className = "alert alert-info";
+      const adminNote = state.profile?.role === "super_admin"
+        ? `<div class="small" style="margin-bottom:4px; color:#0f766e;"><strong>Mode testing super_admin:</strong> Anda dapat absen berkali-kali.</div>`
+        : "";
       $("absen-info-bar").innerHTML = `
+        ${adminNote}
         <div><strong>Kegiatan:</strong> ${escapeHtml(activeLoc.kegiatanNama)}</div>
         <div><strong>Lokasi:</strong> ${escapeHtml(activeLoc.nama)} (radius <strong>${activeLoc.radiusMeter} m</strong>)</div>
         <div class="small" style="margin-top:2px;">Satker Anda: <strong>${escapeHtml(satker ? satker.nama : "-")}</strong> • Batas tepat waktu: <strong>${escapeHtml(state.settings.jamMasuk)}</strong> (+${state.settings.toleransiTelatMenit} mnt)</div>
@@ -1816,7 +1829,9 @@
 
       try {
         const tanggal = getTodayStr();
-        const fileName = `${satker.kode}_${state.profile.nip}_${tanggal}.jpg`;
+        const isAdmin = state.profile?.role === "super_admin";
+        const suffix = isAdmin ? `_${Date.now()}` : "";
+        const fileName = `${satker.kode}_${state.profile.nip}_${tanggal}${suffix}.jpg`;
 
         // Upload dengan text/plain agar bebas blokir CORS preflight
         const uploadRes = await fetch(APPS_SCRIPT_URL, {
@@ -1851,7 +1866,7 @@
           statusKehadiran = "terlambat";
         }
 
-        const absenId = `${state.authUser.uid}_${tanggal}`;
+        const absenId = isAdmin ? `${state.authUser.uid}_${tanggal}_${Date.now()}` : `${state.authUser.uid}_${tanggal}`;
         await setDoc(doc(db, "absensi", absenId), {
           uid: state.authUser.uid,
           nama: state.profile.nama,
@@ -2028,7 +2043,7 @@
       for (const [satkerName, items] of groups.entries()) {
         rowsHtml += `
           <tr>
-            <td colspan="5" style="background:#eaf3ea; font-weight:bold; font-size:10.5pt; padding:5px 6px; border:1px solid #000;">
+            <td colspan="6" style="background:#eaf3ea; font-weight:bold; font-size:10.5pt; padding:5px 6px; border:1px solid #000;">
               SATKER: ${escapeHtml(satkerName.toUpperCase())}
             </td>
           </tr>`;
@@ -2048,11 +2063,12 @@
                 ${thumb ? `<img src="${escapeHtml(thumb)}" width="74" height="74" style="width:74px; height:74px; object-fit:cover;" alt="Foto" />` : "-"}
               </td>
               <td style="vertical-align:top; border:1px solid #000; padding:5px 6px; font-size:9.5pt;">${escapeHtml(lokasiText)}</td>
+              <td style="text-align:center; vertical-align:top; border:1px solid #000; padding:5px 4px; font-size:9.5pt;">${r.lokasi?.jarakMeter !== null && r.lokasi?.jarakMeter !== undefined ? `${escapeHtml(r.lokasi.jarakMeter)} m` : "-"}</td>
             </tr>`;
         });
         rowsHtml += `
           <tr>
-            <td colspan="5" style="font-weight:bold; font-size:10pt; padding:5px 6px; border:1px solid #000; background:#f8fbf8;">
+            <td colspan="6" style="font-weight:bold; font-size:10pt; padding:5px 6px; border:1px solid #000; background:#f8fbf8;">
               Total Kehadiran ${escapeHtml(satkerName)}: ${items.length} Orang
             </td>
           </tr>`;
@@ -2087,11 +2103,12 @@ xmlns="http://www.w3.org/TR/REC-html40">
   <table>
     <thead>
       <tr>
-        <th style="width:7%;">NO</th>
-        <th style="width:31%;">NAMA &amp; NIP</th>
-        <th style="width:10%;">JAM</th>
-        <th style="width:18%;">FOTO</th>
-        <th style="width:34%;">LOKASI</th>
+        <th style="width:6%;">NO</th>
+        <th style="width:27%;">NAMA &amp; NIP</th>
+        <th style="width:9%;">JAM</th>
+        <th style="width:17%;">FOTO</th>
+        <th style="width:30%;">LOKASI</th>
+        <th style="width:11%;">JARAK</th>
       </tr>
     </thead>
     <tbody>
@@ -2151,7 +2168,7 @@ xmlns="http://www.w3.org/TR/REC-html40">
       for (const [satkerName, items] of groups.entries()) {
         tableRowsHtml += `
           <tr class="satker-group">
-            <td colspan="5">SATKER: ${escapeHtml(satkerName.toUpperCase())}</td>
+            <td colspan="6">SATKER: ${escapeHtml(satkerName.toUpperCase())}</td>
           </tr>
         `;
         items.forEach((r, idx) => {
@@ -2165,12 +2182,13 @@ xmlns="http://www.w3.org/TR/REC-html40">
               <td class="col-jam">${escapeHtml(jamShort)}</td>
               <td class="col-foto">${thumb ? `<img src="${escapeHtml(thumb)}" alt="Foto" />` : "-"}</td>
               <td class="col-lok">${escapeHtml(lokasiText)}</td>
+              <td class="col-jarak">${r.lokasi?.jarakMeter !== null && r.lokasi?.jarakMeter !== undefined ? `${escapeHtml(r.lokasi.jarakMeter)} m` : "-"}</td>
             </tr>
           `;
         });
         tableRowsHtml += `
           <tr class="satker-total">
-            <td colspan="5">Total Kehadiran ${escapeHtml(satkerName)}: ${items.length} Orang</td>
+            <td colspan="6">Total Kehadiran ${escapeHtml(satkerName)}: ${items.length} Orang</td>
           </tr>
         `;
       }
@@ -2200,11 +2218,12 @@ xmlns="http://www.w3.org/TR/REC-html40">
   .satker-group td { background: #f2f2f2; font-weight: bold; font-size: 11px; padding: 5px 6px; }
   .satker-total td { text-align: right; font-weight: bold; color: #0f5132; background: #f8faf8; padding: 5px 8px; }
   .col-no { width: 6%; text-align: center; font-weight: bold; }
-  .col-nama { width: 28%; }
-  .col-jam { width: 10%; text-align: center; font-size: 11px; }
-  .col-foto { width: 18%; text-align: center; vertical-align: middle; padding: 3px; }
+  .col-nama { width: 26%; }
+  .col-jam { width: 9%; text-align: center; font-size: 11px; }
+  .col-foto { width: 17%; text-align: center; vertical-align: middle; padding: 3px; }
   .col-foto img { width: 72px; height: 72px; object-fit: cover; display: block; margin: 0 auto; }
-  .col-lok { width: 38%; }
+  .col-lok { width: 31%; }
+  .col-jarak { width: 11%; text-align: center; font-size: 10.5px; }
   tr { page-break-inside: avoid; }
   .no-print { text-align: center; margin: 12px 0; }
   @media print { .no-print { display: none; } }
@@ -2237,6 +2256,7 @@ xmlns="http://www.w3.org/TR/REC-html40">
         <th class="col-jam">JAM</th>
         <th class="col-foto">FOTO</th>
         <th class="col-lok">LOKASI</th>
+        <th class="col-jarak">JARAK</th>
       </tr>
     </thead>
     <tbody>
@@ -2404,6 +2424,9 @@ xmlns="http://www.w3.org/TR/REC-html40">
       $("keg-id").value = "";
       $("keg-nama").value = "";
       $("keg-lokasi-nama").value = "";
+      $("keg-search-loc").value = "";
+      $("keg-search-results").innerHTML = "";
+      $("keg-search-results").classList.add("hidden");
       $("keg-lat").value = "";
       $("keg-lng").value = "";
       $("keg-coord-label").textContent = "Klik peta untuk menaruh pin";
@@ -2422,6 +2445,9 @@ xmlns="http://www.w3.org/TR/REC-html40">
       $("keg-id").value = k.id;
       $("keg-nama").value = k.nama || "";
       $("keg-lokasi-nama").value = k.lokasiNama || "";
+      $("keg-search-loc").value = "";
+      $("keg-search-results").innerHTML = "";
+      $("keg-search-results").classList.add("hidden");
       $("keg-lat").value = k.lat ?? "";
       $("keg-lng").value = k.lng ?? "";
       $("keg-coord-label").textContent = (k.lat !== undefined && k.lng !== undefined)
@@ -2454,6 +2480,54 @@ xmlns="http://www.w3.org/TR/REC-html40">
       );
     });
 
+    // Pencarian Lokasi di Peta (OpenStreetMap Nominatim)
+    async function searchKegiatanLocation() {
+      const q = $("keg-search-loc").value.trim();
+      const box = $("keg-search-results");
+      if (!q) {
+        showToast("Ketik nama tempat atau jalan yang ingin dicari.");
+        return;
+      }
+      box.classList.remove("hidden");
+      box.innerHTML = `<div class="muted small" style="padding:10px;">Mencari "${escapeHtml(q)}"...</div>`;
+      try {
+        const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(q)}&countrycodes=id&limit=5&accept-language=id`;
+        const res = await fetch(url);
+        const items = await res.json();
+        if (!items.length) {
+          box.innerHTML = `<div class="muted small" style="padding:10px;">Lokasi tidak ditemukan. Coba tambah kata "Lubuklinggau".</div>`;
+          return;
+        }
+        box.innerHTML = items.map((it, i) => `
+          <button type="button" data-search-idx="${i}" style="width:100%; text-align:left; background:#fff; border:none; border-bottom:1px solid var(--line); border-radius:0; padding:9px 11px; font-weight:500; font-size:0.82rem; display:block; color:var(--text);">
+            <strong>${escapeHtml(it.name || it.display_name.split(",")[0])}</strong>
+            <div class="muted small" style="font-weight:400;">${escapeHtml(it.display_name)}</div>
+          </button>
+        `).join("");
+        box.querySelectorAll("button[data-search-idx]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const it = items[Number(btn.dataset.searchIdx)];
+            updateKegPin(it.lat, it.lon, true);
+            if (!$("keg-lokasi-nama").value.trim()) {
+              $("keg-lokasi-nama").value = it.name || it.display_name.split(",")[0];
+            }
+            box.classList.add("hidden");
+            showToast("Pin dipindahkan ke hasil pencarian.");
+          });
+        });
+      } catch (err) {
+        box.innerHTML = `<div class="muted small" style="padding:10px; color:var(--danger);">Gagal mencari lokasi: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    $("btn-keg-search-loc").addEventListener("click", searchKegiatanLocation);
+    $("keg-search-loc").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        searchKegiatanLocation();
+      }
+    });
+
     $("form-kegiatan").addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!$("keg-lat").value || !$("keg-lng").value) {
@@ -2478,16 +2552,25 @@ xmlns="http://www.w3.org/TR/REC-html40">
         aktif: $("keg-aktif").checked,
         updatedAt: serverTimestamp()
       };
-      if (id) {
-        await updateDoc(doc(db, "kegiatan", id), data);
-        showToast("Kegiatan & lokasi diperbarui.");
-      } else {
-        data.createdAt = serverTimestamp();
-        await addDoc(collection(db, "kegiatan"), data);
-        showToast("Kegiatan & lokasi baru ditambahkan.");
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
+      try {
+        if (id) {
+          await updateDoc(doc(db, "kegiatan", id), data);
+          showToast("Kegiatan & lokasi diperbarui.");
+        } else {
+          data.createdAt = serverTimestamp();
+          await addDoc(collection(db, "kegiatan"), data);
+          showToast("Kegiatan & lokasi baru ditambahkan.");
+        }
+        $("modal-kegiatan").classList.add("hidden");
+        renderAdminKegiatan();
+      } catch (err) {
+        console.error("Gagal simpan kegiatan:", err);
+        showToast("Gagal menyimpan: " + err.message + " (cek firestore.rules koleksi kegiatan)", 6000);
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
       }
-      $("modal-kegiatan").classList.add("hidden");
-      renderAdminKegiatan();
     });
 
     // Master Satker

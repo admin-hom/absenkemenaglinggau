@@ -3,7 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Absensi Online Satker</title>
+  <title>Absen Kegiatan Kementerian Agama Kota Lubuklinggau</title>
+  <meta name="theme-color" content="#061013" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Absen Kemenag LLG" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -11,30 +18,36 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     :root {
-      --bg: #f4f7f6;
-      --surface: #ffffff;
-      --surface-soft: #f0f5f4;
-      --text: #102a2a;
-      --muted: #5b7070;
-      --line: #d9e4e2;
-      --primary: #0f766e;
-      --primary-hover: #0b5f59;
-      --primary-soft: #e6f4f2;
-      --success: #15803d;
-      --success-soft: #e8f7ee;
-      --warning: #b45309;
-      --warning-soft: #fef3c7;
-      --danger: #b91c1c;
-      --danger-soft: #fee2e2;
-      --radius: 14px;
-      --shadow: 0 8px 24px rgba(16, 42, 42, 0.06);
+      --bg: #061013;
+      --surface: rgba(11, 26, 31, 0.90);
+      --surface-soft: rgba(16, 38, 44, 0.85);
+      --text: #e8fffa;
+      --muted: #8cb3b0;
+      --line: rgba(45, 212, 191, 0.22);
+      --primary: #00f5d4;
+      --primary-hover: #2dd4bf;
+      --primary-soft: rgba(0, 245, 212, 0.14);
+      --neon-glow: 0 0 18px rgba(0, 245, 212, 0.35);
+      --success: #34d399;
+      --success-soft: rgba(52, 211, 153, 0.16);
+      --warning: #fbbf24;
+      --warning-soft: rgba(251, 191, 36, 0.16);
+      --danger: #fb7185;
+      --danger-soft: rgba(251, 113, 133, 0.16);
+      --radius: 16px;
+      --shadow: 0 12px 34px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(45, 212, 191, 0.08);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background: var(--bg);
+      background:
+        radial-gradient(circle at 12% 8%, rgba(0, 245, 212, 0.16), transparent 36%),
+        radial-gradient(circle at 88% 18%, rgba(56, 189, 248, 0.13), transparent 34%),
+        radial-gradient(circle at 50% 96%, rgba(16, 185, 129, 0.14), transparent 40%),
+        var(--bg);
+      background-attachment: fixed;
       color: var(--text);
       line-height: 1.5;
       min-height: 100vh;
@@ -85,12 +98,12 @@
       text-decoration: none;
     }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
-    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--line); }
+    .btn-primary { background: linear-gradient(135deg, #00f5d4, #14b8a6); color: #04211e; font-weight: 700; box-shadow: 0 0 16px rgba(0, 245, 212, 0.30); }
+    .btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, #5eead4, #2dd4bf); box-shadow: 0 0 24px rgba(0, 245, 212, 0.50); transform: translateY(-1px); }
+    .btn-outline { background: rgba(11, 26, 31, 0.72); color: var(--text); border: 1px solid var(--line); }
     .btn-outline:hover:not(:disabled) { background: var(--surface-soft); }
     .btn-danger { background: var(--danger-soft); color: var(--danger); }
-    .btn-danger:hover:not(:disabled) { background: #fecaca; }
+    .btn-danger:hover:not(:disabled) { background: rgba(251, 113, 133, 0.28); }
     .btn-sm { padding: 7px 12px; font-size: 0.82rem; border-radius: 8px; }
     .btn-block { width: 100%; }
 
@@ -110,14 +123,15 @@
       padding: 10px 12px;
       border-radius: 10px;
       border: 1px solid var(--line);
-      background: #fff;
+      background: rgba(6, 18, 22, 0.92);
       color: var(--text);
       outline: none;
-      transition: border-color 0.15s;
+      color-scheme: dark;
+      transition: border-color 0.15s, box-shadow 0.15s;
     }
     .field input:focus, .field select:focus, .field textarea:focus {
       border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+      box-shadow: 0 0 0 3px rgba(0, 245, 212, 0.20), 0 0 14px rgba(0, 245, 212, 0.18);
     }
 
     /* Badges */
@@ -140,7 +154,7 @@
       position: sticky;
       top: 0;
       z-index: 40;
-      background: rgba(255, 255, 255, 0.92);
+      background: rgba(6, 16, 19, 0.86);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--line);
     }
@@ -156,8 +170,8 @@
     .brand { display: flex; align-items: center; gap: 10px; }
     .brand-icon {
       width: 36px; height: 36px; border-radius: 10px;
-      background: linear-gradient(135deg, #0f766e, #14b8a6);
-      color: #fff; font-weight: 800;
+      background: linear-gradient(135deg, #00f5d4, #0ea5e9); box-shadow: 0 0 18px rgba(0, 245, 212, 0.42);
+      color: #04211e; font-weight: 800;
       display: grid; place-items: center; font-size: 1rem;
     }
     .avatar {
@@ -171,11 +185,12 @@
       position: fixed;
       bottom: 0; left: 0; right: 0;
       z-index: 50;
-      background: #fff;
+      background: rgba(6, 16, 19, 0.92);
+      backdrop-filter: blur(14px);
       border-top: 1px solid var(--line);
       display: flex;
       justify-content: center;
-      box-shadow: 0 -4px 18px rgba(16, 42, 42, 0.05);
+      box-shadow: 0 -6px 26px rgba(0, 0, 0, 0.45);
     }
     .bottom-nav-inner {
       width: 100%;
@@ -196,7 +211,7 @@
       font-weight: 600;
     }
     .nav-btn span.ico { font-size: 1.12rem; line-height: 1.1; }
-    .nav-btn.active { background: var(--primary-soft); color: var(--primary); }
+    .nav-btn.active { background: var(--primary-soft); color: var(--primary); box-shadow: inset 0 0 0 1px rgba(0, 245, 212, 0.35), 0 0 14px rgba(0, 245, 212, 0.20); }
 
     /* Stat Card */
     .stat-card {
@@ -219,9 +234,11 @@
     .auth-card {
       width: 100%;
       max-width: 440px;
-      background: #fff;
-      border: 1px solid var(--line);
-      border-radius: 18px;
+      background: rgba(11, 26, 31, 0.90);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(0, 245, 212, 0.28);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55), 0 0 28px rgba(0, 245, 212, 0.12);
+      border-radius: 20px;
       padding: 28px 24px;
       box-shadow: var(--shadow);
       text-align: center;
@@ -239,10 +256,10 @@
       text-align: left;
       border: 1px solid transparent;
     }
-    .alert-info { background: var(--primary-soft); color: #115e59; border-color: #b7e1dc; }
-    .alert-warn { background: var(--warning-soft); color: #92400e; border-color: #fcd34d; }
-    .alert-danger { background: var(--danger-soft); color: #991b1b; border-color: #fca5a5; }
-    .alert-ok { background: var(--success-soft); color: #166534; border-color: #86efac; }
+    .alert-info { background: rgba(0, 245, 212, 0.10); color: #99f6e4; border-color: rgba(0, 245, 212, 0.35); }
+    .alert-warn { background: rgba(251, 191, 36, 0.12); color: #fde68a; border-color: rgba(251, 191, 36, 0.38); }
+    .alert-danger { background: rgba(251, 113, 133, 0.12); color: #fecdd3; border-color: rgba(251, 113, 133, 0.38); }
+    .alert-ok { background: rgba(52, 211, 153, 0.12); color: #a7f3d0; border-color: rgba(52, 211, 153, 0.38); }
 
     /* Camera Box */
     .camera-box {
@@ -297,7 +314,7 @@
       margin-bottom: 14px;
     }
     .pill-tab {
-      background: #fff;
+      background: rgba(11, 26, 31, 0.78);
       border: 1px solid var(--line);
       color: var(--muted);
       padding: 8px 13px;
@@ -305,9 +322,10 @@
       font-size: 0.82rem;
     }
     .pill-tab.active {
-      background: var(--primary);
+      background: linear-gradient(135deg, #00f5d4, #14b8a6);
       border-color: var(--primary);
-      color: #fff;
+      color: #04211e;
+      box-shadow: 0 0 14px rgba(0, 245, 212, 0.35);
     }
 
     /* Toast */
@@ -317,8 +335,9 @@
       left: 50%;
       transform: translateX(-50%);
       z-index: 99;
-      background: #102a2a;
-      color: #fff;
+      background: #0a2026;
+      color: #99f6e4;
+      border: 1px solid rgba(0, 245, 212, 0.45);
       padding: 10px 18px;
       border-radius: 999px;
       font-size: 0.86rem;
@@ -344,10 +363,11 @@
       max-width: 540px;
       max-height: 90vh;
       overflow-y: auto;
-      background: #fff;
-      border-radius: 16px;
+      background: #0b1a1f;
+      border: 1px solid rgba(0, 245, 212, 0.32);
+      border-radius: 18px;
       padding: 20px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 24px rgba(0, 245, 212, 0.14);
     }
 
     /* Loading Overlay */
@@ -390,11 +410,16 @@
     }
 
     .hero-clock {
-      font-size: 1.9rem;
+      font-size: 2rem;
       font-weight: 800;
       letter-spacing: -0.02em;
       font-variant-numeric: tabular-nums;
+      color: var(--primary);
+      text-shadow: 0 0 18px rgba(0, 245, 212, 0.38);
     }
+    .leaflet-container { color: #111; }
+    #keg-search-results button { background: #081418 !important; color: var(--text) !important; }
+    #keg-search-results button:hover { background: rgba(0, 245, 212, 0.14) !important; }
   </style>
 </head>
 <body>
@@ -414,13 +439,14 @@
       <div class="brand">
         <div class="brand-icon">A</div>
         <div>
-          <div style="font-weight:800; font-size:0.96rem; line-height:1.15;">Absensi Online</div>
+          <div style="font-weight:800; font-size:0.92rem; line-height:1.18;">Absen Kegiatan Kemenag Lubuklinggau</div>
           <div id="header-subtitle" class="muted small">Satker</div>
         </div>
       </div>
       <div class="row" style="gap:8px;">
         <span id="header-role-badge" class="badge badge-info">karyawan</span>
         <img id="header-avatar" class="avatar" src="" alt="Foto" />
+        <button id="btn-install-header" class="btn btn-outline btn-sm hidden" style="border-color:rgba(0,245,212,0.45); color:var(--primary);" title="Install aplikasi ke layar utama">📲</button>
         <button id="btn-logout" class="btn btn-outline btn-sm">Keluar</button>
       </div>
     </div>
@@ -430,7 +456,7 @@
   <section id="view-login" class="center-wrap hidden">
     <div class="auth-card">
       <div class="brand-icon">A</div>
-      <h1>Absensi Online Satker</h1>
+      <h1 style="font-size:1.25rem; line-height:1.3;">Absen Kegiatan<br/><span style="color:var(--primary); text-shadow:0 0 14px rgba(0,245,212,0.35);">Kementerian Agama Kota Lubuklinggau</span></h1>
       <p class="muted" style="margin: 8px 0 20px;">
         Catat kehadiran datang dengan foto selfie, watermark otomatis, dan validasi lokasi GPS.
       </p>
@@ -439,6 +465,9 @@
       </div>
       <button id="btn-google-login" class="btn btn-primary btn-block" style="padding:12px 16px;">
         <span>Masuk dengan Google</span>
+      </button>
+      <button id="btn-install-pwa" type="button" class="btn btn-outline btn-block hidden" style="margin-top:10px; border-color:rgba(0,245,212,0.45); color:var(--primary);">
+        📲 Install Aplikasi ke Layar Utama
       </button>
       <p class="muted small" style="margin-top:16px;">
         Login pertama kali akan meminta Anda mengisi NIP dan memilih Satker. Akun langsung aktif otomatis.
@@ -512,7 +541,7 @@
       <div class="card">
         <div class="row-between" style="margin-bottom:10px;">
           <h2 style="margin:0;">Riwayat Absen Saya</h2>
-          <input id="dash-month-filter" type="month" style="padding:6px 10px; border:1px solid var(--line); border-radius:8px; font-family:inherit;" />
+          <input id="dash-month-filter" type="month" style="padding:6px 10px; border:1px solid var(--line); border-radius:8px; font-family:inherit; background:#081418; color:var(--text); color-scheme:dark;" />
         </div>
         <div class="table-wrap">
           <table>
@@ -644,12 +673,12 @@
             </div>
           </div>
           <div class="row" style="margin-bottom:12px;">
-            <select id="adm-filter-kegiatan" style="padding:8px 10px; border:1px solid var(--line); border-radius:8px; font-family:inherit;">
+            <select id="adm-filter-kegiatan" style="padding:8px 10px; border:1px solid var(--line); border-radius:8px; font-family:inherit; background:#081418; color:var(--text); color-scheme:dark;">
               <option value="">Semua Kegiatan</option>
             </select>
-            <input id="adm-filter-date" type="date" title="Kosongkan untuk Semua Tanggal" style="padding:8px 10px; border:1px solid var(--line); border-radius:8px; font-family:inherit;" />
+            <input id="adm-filter-date" type="date" title="Kosongkan untuk Semua Tanggal" style="padding:8px 10px; border:1px solid var(--line); border-radius:8px; font-family:inherit; background:#081418; color:var(--text); color-scheme:dark;" />
             <button type="button" id="btn-adm-all-dates" class="btn btn-outline btn-sm" title="Tampilkan semua tanggal">Semua Tanggal</button>
-            <select id="adm-filter-satker" style="padding:8px 10px; border:1px solid var(--line); border-radius:8px; font-family:inherit;">
+            <select id="adm-filter-satker" style="padding:8px 10px; border:1px solid var(--line); border-radius:8px; font-family:inherit; background:#081418; color:var(--text); color-scheme:dark;">
               <option value="">Semua Satker</option>
             </select>
             <button type="button" id="btn-adm-reload-absen" class="btn btn-primary btn-sm">Tampilkan</button>
@@ -735,7 +764,7 @@
         <div class="card">
           <div class="row-between" style="margin-bottom:12px;">
             <h2 style="margin:0;">Daftar Karyawan</h2>
-            <input id="adm-search-user" type="text" placeholder="Cari nama / NIP / satker..." style="padding:7px 12px; border:1px solid var(--line); border-radius:8px; font-family:inherit; min-width:210px;" />
+            <input id="adm-search-user" type="text" placeholder="Cari nama / NIP / satker..." style="padding:7px 12px; border:1px solid var(--line); border-radius:8px; font-family:inherit; min-width:210px; background:#081418; color:var(--text);" />
           </div>
           <div class="table-wrap">
             <table>
@@ -870,7 +899,7 @@
             <input id="keg-search-loc" type="text" placeholder="Contoh: MAN 1 Lubuklinggau" style="flex:1; min-width:0;" />
             <button type="button" id="btn-keg-search-loc" class="btn btn-outline btn-sm" style="white-space:nowrap;">Cari</button>
           </div>
-          <div id="keg-search-results" class="hidden" style="border:1px solid var(--line); border-radius:10px; margin-top:6px; max-height:160px; overflow-y:auto; background:#fff;"></div>
+          <div id="keg-search-results" class="hidden" style="border:1px solid var(--line); border-radius:10px; margin-top:6px; max-height:160px; overflow-y:auto; background:#081418;"></div>
         </div>
         <div class="field">
           <label>Titik Lokasi di Peta (klik peta atau geser pin)</label>
@@ -955,6 +984,18 @@
         </div>
         <button type="submit" class="btn btn-primary btn-block">Simpan Satker</button>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal Notifikasi Absen Berhasil -->
+  <div id="modal-absen-success" class="modal-backdrop hidden">
+    <div class="modal" style="text-align:center; max-width:380px;">
+      <div style="width:60px; height:60px; border-radius:50%; background:var(--success-soft); color:var(--success); display:grid; place-items:center; font-size:2rem; margin:0 auto 12px;">✓</div>
+      <h2 style="margin-bottom:4px; color:var(--success);">Foto &amp; Absen Berhasil!</h2>
+      <p class="muted small" style="margin-bottom:12px;">Foto sudah tersimpan di Google Drive dan kehadiran Anda tercatat.</p>
+      <img id="ok-photo-preview" src="" alt="Foto absen" style="width:110px; height:110px; object-fit:cover; border-radius:12px; border:2px solid var(--success-soft); margin:0 auto 12px; display:block;" />
+      <div id="ok-absen-detail" style="background:var(--surface-soft); border-radius:10px; padding:10px 12px; text-align:left; font-size:0.84rem; margin-bottom:14px;"></div>
+      <button type="button" id="btn-ok-close" class="btn btn-primary btn-block">Selesai &amp; Lihat Riwayat</button>
     </div>
   </div>
 
@@ -1845,6 +1886,7 @@
           throw new Error(uploadJson.error || "Upload foto ke Drive gagal.");
         }
 
+        showToast("✓ Foto berhasil diupload ke Drive!");
         $("absen-submit-status").textContent = "2/2 Menyimpan data absensi ke Firebase...";
 
         // Hitung status kehadiran
@@ -1882,9 +1924,18 @@
           catatan: selectedKeg.nama
         });
 
-        showToast("Absen berhasil tercatat!");
         $("absen-submit-status").textContent = "";
-        switchTab("dashboard");
+        $("ok-photo-preview").src = state.photoDataUrl || "";
+        const jamNow = formatTime(new Date());
+        $("ok-absen-detail").innerHTML = `
+          <div><strong>Kegiatan:</strong> ${escapeHtml(selectedKeg.nama)}</div>
+          <div><strong>Satker:</strong> ${escapeHtml(satker.nama)}</div>
+          <div><strong>Jam:</strong> ${escapeHtml(jamNow)} ${statusBadge(statusKehadiran)}</div>
+          <div><strong>Lokasi:</strong> ${escapeHtml(state.gps.alamat || state.gps.namaLokasi || "-")}</div>
+          <div><strong>Jarak:</strong> ${state.gps.jarakMeter ?? "-"} m</div>
+        `;
+        $("modal-absen-success").classList.remove("hidden");
+        showToast("Foto berhasil diupload & absen tercatat!");
       } catch (err) {
         $("absen-submit-status").textContent = "";
         showToast("Gagal mengirim absen: " + err.message, 5000);
@@ -2764,6 +2815,42 @@ xmlns="http://www.w3.org/TR/REC-html40">
       state.settings = data;
       showToast("Pengaturan & lokasi aktif berhasil disimpan.");
     });
+    $("btn-ok-close").addEventListener("click", () => {
+      $("modal-absen-success").classList.add("hidden");
+      switchTab("dashboard");
+    });
+
+    // ===================== PWA INSTALL (CHROME) =====================
+    let deferredInstallPrompt = null;
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch((e) => console.warn("SW register:", e));
+      });
+    }
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if ($("btn-install-pwa")) $("btn-install-pwa").classList.remove("hidden");
+      if ($("btn-install-header")) $("btn-install-header").classList.remove("hidden");
+    });
+
+    const triggerInstall = async () => {
+      if (!deferredInstallPrompt) {
+        showToast("Buka menu Chrome (⋮) lalu pilih 'Tambahkan ke layar utama' / 'Install app'.", 4500);
+        return;
+      }
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === "accepted") {
+        showToast("Aplikasi berhasil dipasang di layar utama!");
+      }
+      deferredInstallPrompt = null;
+      if ($("btn-install-pwa")) $("btn-install-pwa").classList.add("hidden");
+      if ($("btn-install-header")) $("btn-install-header").classList.add("hidden");
+    };
+    if ($("btn-install-pwa")) $("btn-install-pwa").addEventListener("click", triggerInstall);
+    if ($("btn-install-header")) $("btn-install-header").addEventListener("click", triggerInstall);
   </script>
 </body>
 </html>

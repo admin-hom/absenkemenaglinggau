@@ -725,6 +725,34 @@
                 <option value="Asia/Jayapura">WIT (Asia/Jayapura)</option>
               </select>
             </div>
+
+            <div style="border-top:1px solid var(--line); margin:16px 0 12px; padding-top:14px;">
+              <h3 style="margin-bottom:8px;">📍 Titik Lokasi Absen Aktif (Dinamis)</h3>
+              <p class="muted small" style="margin-bottom:10px;">
+                Atur di sini jika lokasi absen pindah-pindah. Semua karyawan otomatis mengacu ke titik ini.
+              </p>
+              <div class="field">
+                <label>Nama Lokasi Kegiatan / Tempat</label>
+                <input id="set-lokasi-nama" type="text" placeholder="Contoh: Lapangan Apel / Gedung Serbaguna" />
+              </div>
+              <div class="grid-2">
+                <div class="field">
+                  <label>Latitude Aktif</label>
+                  <input id="set-lokasi-lat" type="number" step="any" placeholder="-2.976074" />
+                </div>
+                <div class="field">
+                  <label>Longitude Aktif</label>
+                  <input id="set-lokasi-lng" type="number" step="any" placeholder="104.775431" />
+                </div>
+              </div>
+              <button type="button" id="btn-set-use-gps" class="btn btn-outline btn-sm btn-block" style="margin-bottom:12px;">
+                📍 Gunakan Lokasi Saya Saat Ini
+              </button>
+              <div class="field">
+                <label>Radius Maksimal Absen (meter)</label>
+                <input id="set-lokasi-radius" type="number" min="10" max="10000" value="100" />
+              </div>
+            </div>
             <button type="submit" class="btn btn-primary btn-block">Simpan Pengaturan</button>
           </form>
         </div>
@@ -774,20 +802,20 @@
         </div>
         <div class="grid-2">
           <div class="field">
-            <label>Latitude</label>
-            <input id="satker-lat" type="number" step="any" required placeholder="-2.976074" />
+            <label>Latitude (opsional)</label>
+            <input id="satker-lat" type="number" step="any" placeholder="Kosongkan jika ikut lokasi global" />
           </div>
           <div class="field">
-            <label>Longitude</label>
-            <input id="satker-lng" type="number" step="any" required placeholder="104.775431" />
+            <label>Longitude (opsional)</label>
+            <input id="satker-lng" type="number" step="any" placeholder="Kosongkan jika ikut lokasi global" />
           </div>
         </div>
         <button type="button" id="btn-satker-use-gps" class="btn btn-outline btn-sm btn-block" style="margin-bottom:12px;">
           📍 Gunakan Lokasi Saya Saat Ini
         </button>
         <div class="field">
-          <label>Radius Maksimal (meter)</label>
-          <input id="satker-radius" type="number" min="10" max="10000" value="100" required />
+          <label>Radius (meter, opsional)</label>
+          <input id="satker-radius" type="number" min="10" max="10000" value="100" />
         </div>
         <div class="field">
           <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
@@ -915,7 +943,11 @@
         jamMasuk: "07:30",
         toleransiTelatMenit: 15,
         wajibDalamRadius: true,
-        timezone: "Asia/Jakarta"
+        timezone: "Asia/Jakarta",
+        lokasiNama: "",
+        lokasiLat: null,
+        lokasiLng: null,
+        lokasiRadiusMeter: 100
       },
       todayAbsen: null,
       gps: null, // { lat, lng, akurasiMeter, jarakMeter, inRadius }
@@ -1019,6 +1051,33 @@
 
     function getMySatker() {
       return state.satkerList.find((s) => s.id === state.profile?.satkerId) || null;
+    }
+
+    function getActiveLocation() {
+      const s = state.settings;
+      if (s.lokasiLat !== null && s.lokasiLat !== "" && s.lokasiLng !== null && s.lokasiLng !== "" &&
+          Number.isFinite(Number(s.lokasiLat)) && Number.isFinite(Number(s.lokasiLng))) {
+        return {
+          nama: s.lokasiNama || "Lokasi Aktif Admin",
+          lat: Number(s.lokasiLat),
+          lng: Number(s.lokasiLng),
+          radiusMeter: Number(s.lokasiRadiusMeter || 100),
+          source: "global"
+        };
+      }
+      const satker = getMySatker();
+      if (satker && satker.lat !== null && satker.lat !== undefined && satker.lat !== "" &&
+          satker.lng !== null && satker.lng !== undefined && satker.lng !== "" &&
+          Number.isFinite(Number(satker.lat)) && Number.isFinite(Number(satker.lng))) {
+        return {
+          nama: satker.nama,
+          lat: Number(satker.lat),
+          lng: Number(satker.lng),
+          radiusMeter: Number(satker.radiusMeter || 100),
+          source: "satker"
+        };
+      }
+      return null;
     }
 
     // View Switcher
@@ -1233,8 +1292,9 @@
 
     // ===================== ABSEN DATANG =====================
     async function renderAbsenTab() {
-      await Promise.all([loadSatkerList(), loadTodayAbsen()]);
+      await Promise.all([loadSettings(), loadSatkerList(), loadTodayAbsen()]);
       const satker = getMySatker();
+      const activeLoc = getActiveLocation();
       state.photoDataUrl = null;
       state.gps = null;
       resetPhotoUI();
@@ -1269,11 +1329,20 @@
 
       $("btn-get-gps").disabled = false;
       $("btn-start-cam").disabled = false;
-      $("absen-info-bar").className = "alert alert-info";
-      $("absen-info-bar").innerHTML = `
-        Satker: <strong>${escapeHtml(satker.nama)}</strong> (radius <strong>${satker.radiusMeter} m</strong>) •
-        Batas tepat waktu: <strong>${escapeHtml(state.settings.jamMasuk)}</strong> (+${state.settings.toleransiTelatMenit} menit toleransi)
-      `;
+      if (activeLoc) {
+        $("absen-info-bar").className = "alert alert-info";
+        $("absen-info-bar").innerHTML = `
+          Lokasi aktif: <strong>${escapeHtml(activeLoc.nama)}</strong> (radius <strong>${activeLoc.radiusMeter} m</strong>) •
+          Satker Anda: <strong>${escapeHtml(satker.nama)}</strong> •
+          Batas tepat waktu: <strong>${escapeHtml(state.settings.jamMasuk)}</strong> (+${state.settings.toleransiTelatMenit} mnt)
+        `;
+      } else {
+        $("absen-info-bar").className = "alert alert-warn";
+        $("absen-info-bar").innerHTML = `
+          <strong>Lokasi belum ditentukan Admin.</strong> Satker Anda: <strong>${escapeHtml(satker.nama)}</strong>.
+          ${state.settings.wajibDalamRadius ? "Absen dikunci sampai Admin mengatur titik lokasi aktif." : "GPS Anda tetap dicatat saat absen."}
+        `;
+      }
       $("gps-status").textContent = "Tekan \"Cek Lokasi\" untuk mengambil GPS.";
       $("gps-detail").innerHTML = "";
       updateSubmitEnabled();
@@ -1288,8 +1357,7 @@
 
     // Ambil GPS
     $("btn-get-gps").addEventListener("click", () => {
-      const satker = getMySatker();
-      if (!satker) return;
+      const activeLoc = getActiveLocation();
       if (!navigator.geolocation) {
         showToast("Browser tidak mendukung GPS.");
         return;
@@ -1300,18 +1368,22 @@
           const lat = pos.coords.latitude;
           const lng = pos.coords.longitude;
           const akurasiMeter = Math.round(pos.coords.accuracy || 0);
-          const jarakMeter = haversineMeters(lat, lng, Number(satker.lat), Number(satker.lng));
-          const inRadius = jarakMeter <= Number(satker.radiusMeter || 100);
-          state.gps = { lat, lng, akurasiMeter, jarakMeter, inRadius };
-
-          $("gps-status").innerHTML = inRadius
-            ? `<span class="badge badge-ok">Di Dalam Radius (${jarakMeter} m)</span>`
-            : `<span class="badge badge-danger">Di Luar Radius (${jarakMeter} m / maks ${satker.radiusMeter} m)</span>`;
-
-          $("gps-detail").innerHTML = `
-            Koordinat: <code>${lat.toFixed(6)}, ${lng.toFixed(6)}</code> (akurasi ±${akurasiMeter} m)
-            ${!inRadius && state.settings.wajibDalamRadius ? `<div style="color:var(--danger); margin-top:4px;">Anda harus berada dalam radius ${satker.radiusMeter} m untuk mengirim absen.</div>` : ""}
-          `;
+          if (activeLoc) {
+            const jarakMeter = haversineMeters(lat, lng, activeLoc.lat, activeLoc.lng);
+            const inRadius = jarakMeter <= activeLoc.radiusMeter;
+            state.gps = { lat, lng, akurasiMeter, jarakMeter, inRadius, namaLokasi: activeLoc.nama };
+            $("gps-status").innerHTML = inRadius
+              ? `<span class="badge badge-ok">Di Dalam Radius (${jarakMeter} m)</span>`
+              : `<span class="badge badge-danger">Di Luar Radius (${jarakMeter} m / maks ${activeLoc.radiusMeter} m)</span>`;
+            $("gps-detail").innerHTML = `
+              Target: <strong>${escapeHtml(activeLoc.nama)}</strong> • Koordinat: <code>${lat.toFixed(6)}, ${lng.toFixed(6)}</code> (±${akurasiMeter} m)
+              ${!inRadius && state.settings.wajibDalamRadius ? `<div style="color:var(--danger); margin-top:4px;">Anda harus berada dalam radius ${activeLoc.radiusMeter} m untuk mengirim absen.</div>` : ""}
+            `;
+          } else {
+            state.gps = { lat, lng, akurasiMeter, jarakMeter: null, inRadius: !state.settings.wajibDalamRadius, namaLokasi: "Belum ditentukan" };
+            $("gps-status").innerHTML = `<span class="badge badge-warn">Lokasi Admin Belum Diset</span>`;
+            $("gps-detail").innerHTML = `Koordinat Anda: <code>${lat.toFixed(6)}, ${lng.toFixed(6)}</code> (±${akurasiMeter} m)`;
+          }
           updateSubmitEnabled();
         },
         (err) => {
@@ -1474,6 +1546,7 @@
           waktu: serverTimestamp(),
           statusKehadiran,
           lokasi: {
+            nama: state.gps.namaLokasi || "",
             lat: state.gps.lat,
             lng: state.gps.lng,
             akurasiMeter: state.gps.akurasiMeter,
@@ -1628,7 +1701,7 @@
         <tr>
           <td><strong>${escapeHtml(s.kode)}</strong></td>
           <td>${escapeHtml(s.nama)}<div class="muted small">${escapeHtml(s.alamat || "")}</div></td>
-          <td class="small">${s.lat}, ${s.lng}</td>
+          <td class="small">${s.lat !== null && s.lat !== undefined && s.lat !== "" ? `${s.lat}, ${s.lng}` : '<span class="muted">Ikut lokasi admin</span>'}</td>
           <td>${s.radiusMeter} m</td>
           <td>${s.aktif !== false ? `<span class="badge badge-ok">Aktif</span>` : `<span class="badge badge-danger">Nonaktif</span>`}</td>
           <td>
@@ -1696,9 +1769,9 @@
         kode: $("satker-kode").value.trim().toUpperCase(),
         nama: $("satker-nama").value.trim(),
         alamat: $("satker-alamat").value.trim(),
-        lat: Number($("satker-lat").value),
-        lng: Number($("satker-lng").value),
-        radiusMeter: Number($("satker-radius").value),
+        lat: $("satker-lat").value === "" ? null : Number($("satker-lat").value),
+        lng: $("satker-lng").value === "" ? null : Number($("satker-lng").value),
+        radiusMeter: $("satker-radius").value === "" ? 100 : Number($("satker-radius").value),
         aktif: $("satker-aktif").checked
       };
       if (id) {
@@ -1777,14 +1850,29 @@
       loadAdminUsers();
     });
 
-    // Pengaturan
+    // Pengaturan (termasuk Titik Lokasi Absen Aktif dinamis)
     async function renderAdminSettings() {
       await loadSettings();
       $("set-jam-masuk").value = state.settings.jamMasuk || "07:30";
       $("set-toleransi").value = state.settings.toleransiTelatMenit ?? 15;
       $("set-wajib-radius").checked = state.settings.wajibDalamRadius !== false;
       $("set-timezone").value = state.settings.timezone || "Asia/Jakarta";
+      $("set-lokasi-nama").value = state.settings.lokasiNama || "";
+      $("set-lokasi-lat").value = state.settings.lokasiLat ?? "";
+      $("set-lokasi-lng").value = state.settings.lokasiLng ?? "";
+      $("set-lokasi-radius").value = state.settings.lokasiRadiusMeter ?? 100;
     }
+
+    $("btn-set-use-gps").addEventListener("click", () => {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          $("set-lokasi-lat").value = pos.coords.latitude.toFixed(6);
+          $("set-lokasi-lng").value = pos.coords.longitude.toFixed(6);
+          showToast("Titik lokasi saat ini berhasil diisi.");
+        },
+        (err) => showToast("Gagal ambil GPS: " + err.message)
+      );
+    });
 
     $("form-settings").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -1792,11 +1880,15 @@
         jamMasuk: $("set-jam-masuk").value || "07:30",
         toleransiTelatMenit: Number($("set-toleransi").value || 0),
         wajibDalamRadius: $("set-wajib-radius").checked,
-        timezone: $("set-timezone").value || "Asia/Jakarta"
+        timezone: $("set-timezone").value || "Asia/Jakarta",
+        lokasiNama: $("set-lokasi-nama").value.trim(),
+        lokasiLat: $("set-lokasi-lat").value === "" ? null : Number($("set-lokasi-lat").value),
+        lokasiLng: $("set-lokasi-lng").value === "" ? null : Number($("set-lokasi-lng").value),
+        lokasiRadiusMeter: $("set-lokasi-radius").value === "" ? 100 : Number($("set-lokasi-radius").value)
       };
       await setDoc(doc(db, "settings", "general"), data, { merge: true });
       state.settings = data;
-      showToast("Pengaturan berhasil disimpan.");
+      showToast("Pengaturan & lokasi aktif berhasil disimpan.");
     });
   </script>
 </body>

@@ -1,0 +1,1803 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Absensi Online Satker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f4f7f6;
+      --surface: #ffffff;
+      --surface-soft: #f0f5f4;
+      --text: #102a2a;
+      --muted: #5b7070;
+      --line: #d9e4e2;
+      --primary: #0f766e;
+      --primary-hover: #0b5f59;
+      --primary-soft: #e6f4f2;
+      --success: #15803d;
+      --success-soft: #e8f7ee;
+      --warning: #b45309;
+      --warning-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --radius: 14px;
+      --shadow: 0 8px 24px rgba(16, 42, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding-bottom: 84px;
+    }
+
+    /* Utility */
+    .hidden { display: none !important; }
+    .container { max-width: 960px; margin: 0 auto; padding: 16px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .row-between { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    @media (max-width: 680px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    h1 { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; }
+    h2 { font-size: 1.08rem; font-weight: 700; margin-bottom: 10px; }
+    h3 { font-size: 0.96rem; font-weight: 700; }
+    .muted { color: var(--muted); font-size: 0.86rem; }
+    .small { font-size: 0.78rem; }
+
+    /* Buttons */
+    button, .btn {
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.16s ease;
+      text-decoration: none;
+    }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--line); }
+    .btn-outline:hover:not(:disabled) { background: var(--surface-soft); }
+    .btn-danger { background: var(--danger-soft); color: var(--danger); }
+    .btn-danger:hover:not(:disabled) { background: #fecaca; }
+    .btn-sm { padding: 7px 12px; font-size: 0.82rem; border-radius: 8px; }
+    .btn-block { width: 100%; }
+
+    /* Form */
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 5px;
+    }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      font-family: inherit;
+      font-size: 0.92rem;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-ok { background: var(--success-soft); color: var(--success); }
+    .badge-warn { background: var(--warning-soft); color: var(--warning); }
+    .badge-danger { background: var(--danger-soft); color: var(--danger); }
+    .badge-info { background: var(--primary-soft); color: var(--primary); }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, #0f766e, #14b8a6);
+      color: #fff; font-weight: 800;
+      display: grid; place-items: center; font-size: 1rem;
+    }
+    .avatar {
+      width: 34px; height: 34px; border-radius: 50%;
+      object-fit: cover; border: 1px solid var(--line);
+      background: var(--primary-soft);
+    }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      z-index: 50;
+      background: #fff;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: center;
+      box-shadow: 0 -4px 18px rgba(16, 42, 42, 0.05);
+    }
+    .bottom-nav-inner {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      padding: 6px 8px;
+      gap: 4px;
+    }
+    .nav-btn {
+      flex: 1;
+      background: transparent;
+      color: var(--muted);
+      flex-direction: column;
+      gap: 2px;
+      padding: 7px 6px;
+      border-radius: 10px;
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
+    .nav-btn span.ico { font-size: 1.12rem; line-height: 1.1; }
+    .nav-btn.active { background: var(--primary-soft); color: var(--primary); }
+
+    /* Stat Card */
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .stat-card .label { font-size: 0.76rem; color: var(--muted); font-weight: 600; }
+    .stat-card .value { font-size: 1.45rem; font-weight: 800; margin-top: 2px; }
+
+    /* Auth / Login View */
+    .center-wrap {
+      min-height: calc(100vh - 30px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 440px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 28px 24px;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+    .auth-card .brand-icon {
+      width: 56px; height: 56px; font-size: 1.5rem; margin: 0 auto 14px; border-radius: 16px;
+    }
+
+    /* Alert / Banner */
+    .alert {
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      margin-bottom: 12px;
+      text-align: left;
+      border: 1px solid transparent;
+    }
+    .alert-info { background: var(--primary-soft); color: #115e59; border-color: #b7e1dc; }
+    .alert-warn { background: var(--warning-soft); color: #92400e; border-color: #fcd34d; }
+    .alert-danger { background: var(--danger-soft); color: #991b1b; border-color: #fca5a5; }
+    .alert-ok { background: var(--success-soft); color: #166534; border-color: #86efac; }
+
+    /* Camera Box */
+    .camera-box {
+      position: relative;
+      width: 100%;
+      max-width: 460px;
+      margin: 0 auto 12px;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #0f172a;
+      aspect-ratio: 3 / 4;
+      display: grid;
+      place-items: center;
+    }
+    .camera-box video, .camera-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .camera-placeholder {
+      color: #cbd5e1;
+      text-align: center;
+      padding: 24px;
+      font-size: 0.9rem;
+    }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td {
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+      background: var(--surface-soft);
+      white-space: nowrap;
+    }
+    tr:last-child td { border-bottom: none; }
+
+    /* Admin Sub Tabs */
+    .pill-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .pill-tab {
+      background: #fff;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      padding: 8px 13px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+    }
+    .pill-tab.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 99;
+      background: #102a2a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.2);
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(16, 42, 42, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #fff;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Loading Overlay */
+    .loader-screen {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      color: var(--muted);
+    }
+    .spinner {
+      width: 34px; height: 34px;
+      border: 3px solid var(--line);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .hero-clock {
+      font-size: 1.9rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Loading Awal -->
+  <div id="view-loading" class="loader-screen">
+    <div class="spinner"></div>
+    <div class="small">Memuat aplikasi absensi...</div>
+  </div>
+
+  <!-- Toast Notifikasi -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Header (muncul setelah login) -->
+  <header id="app-header" class="topbar hidden">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">A</div>
+        <div>
+          <div style="font-weight:800; font-size:0.96rem; line-height:1.15;">Absensi Online</div>
+          <div id="header-subtitle" class="muted small">Satker</div>
+        </div>
+      </div>
+      <div class="row" style="gap:8px;">
+        <span id="header-role-badge" class="badge badge-info">karyawan</span>
+        <img id="header-avatar" class="avatar" src="" alt="Foto" />
+        <button id="btn-logout" class="btn btn-outline btn-sm">Keluar</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- View 1: Login Google -->
+  <section id="view-login" class="center-wrap hidden">
+    <div class="auth-card">
+      <div class="brand-icon">A</div>
+      <h1>Absensi Online Satker</h1>
+      <p class="muted" style="margin: 8px 0 20px;">
+        Catat kehadiran datang dengan foto selfie, watermark otomatis, dan validasi lokasi GPS.
+      </p>
+      <div id="config-warning" class="alert alert-warn hidden">
+        <strong>Belum dikonfigurasi:</strong> Buka file <code>index.html</code> ini lalu isi <code>firebaseConfig</code> dan <code>APPS_SCRIPT_URL</code> di bagian atas script.
+      </div>
+      <button id="btn-google-login" class="btn btn-primary btn-block" style="padding:12px 16px;">
+        <span>Masuk dengan Google</span>
+      </button>
+      <p class="muted small" style="margin-top:16px;">
+        Login pertama kali akan meminta Anda mengisi NIP dan memilih Satker. Akun langsung aktif otomatis.
+      </p>
+    </div>
+  </section>
+
+  <!-- View 2: Onboarding (Isi NIP & Satker Pertama Kali) -->
+  <section id="view-onboarding" class="center-wrap hidden">
+    <div class="auth-card" style="text-align:left; max-width:460px;">
+      <div style="text-align:center; margin-bottom:16px;">
+        <div class="brand-icon">✓</div>
+        <h1>Lengkapi Data Pegawai</h1>
+        <p class="muted">Isi NIP dan Satker Anda untuk mengaktifkan akun secara otomatis.</p>
+      </div>
+      <form id="form-onboarding">
+        <div class="field">
+          <label>Nama (dari Akun Google)</label>
+          <input id="ob-nama" type="text" required />
+        </div>
+        <div class="field">
+          <label>NIP / Nomor Pegawai</label>
+          <input id="ob-nip" type="text" inputmode="numeric" placeholder="Contoh: 199001012020121001" required />
+        </div>
+        <div class="field">
+          <label>Satuan Kerja (Satker)</label>
+          <select id="ob-satker" required></select>
+        </div>
+        <div id="ob-satker-empty" class="alert alert-warn hidden">
+          Belum ada data Satker di Firestore. Hubungi <strong>super_admin</strong> untuk menambahkan Satker terlebih dahulu.
+        </div>
+        <button type="submit" id="btn-ob-save" class="btn btn-primary btn-block">Simpan &amp; Aktifkan Akun</button>
+        <button type="button" id="btn-ob-logout" class="btn btn-outline btn-block" style="margin-top:8px;">Ganti Akun Google</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Main Workspace -->
+  <main id="app-main" class="container hidden">
+
+    <!-- Panel Karyawan: Dashboard -->
+    <section id="tab-dashboard" class="hidden">
+      <div class="card">
+        <div class="row-between">
+          <div>
+            <div class="muted small" id="dash-date"></div>
+            <div class="hero-clock" id="dash-clock">00:00:00</div>
+            <div class="muted small" id="dash-greeting" style="margin-top:4px;"></div>
+          </div>
+          <div id="dash-today-action"></div>
+        </div>
+      </div>
+
+      <div id="dash-today-detail" class="card hidden"></div>
+
+      <div class="grid-3" style="margin-bottom:14px;">
+        <div class="stat-card">
+          <div class="label">Tepat Waktu (Bulan Ini)</div>
+          <div class="value" id="stat-tepat" style="color:var(--success);">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Terlambat (Bulan Ini)</div>
+          <div class="value" id="stat-telat" style="color:var(--warning);">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Luar Radius (Bulan Ini)</div>
+          <div class="value" id="stat-luar" style="color:var(--danger);">0</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row-between" style="margin-bottom:10px;">
+          <h2 style="margin:0;">Riwayat Absen Saya</h2>
+          <input id="dash-month-filter" type="month" style="padding:6px 10px; border:1px solid var(--line); border-radius:8px; font-family:inherit;" />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Tanggal</th>
+                <th>Jam</th>
+                <th>Satker Saat Absen</th>
+                <th>Status</th>
+                <th>Jarak</th>
+                <th>Foto</th>
+              </tr>
+            </thead>
+            <tbody id="dash-history-body">
+              <tr><td colspan="6" class="muted">Memuat riwayat...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel Karyawan: Absen Datang -->
+    <section id="tab-absen" class="hidden">
+      <div id="absen-already-card" class="card hidden"></div>
+
+      <div id="absen-form-card" class="card">
+        <h2>Absen Kehadiran Datang</h2>
+        <div id="absen-info-bar" class="alert alert-info"></div>
+
+        <!-- Status GPS -->
+        <div class="card" style="background:var(--surface-soft); box-shadow:none; padding:12px;">
+          <div class="row-between">
+            <div>
+              <h3 style="font-size:0.88rem;">Lokasi GPS &amp; Radius Satker</h3>
+              <div id="gps-status" class="muted small">Belum diambil. Tekan tombol "Cek Lokasi".</div>
+            </div>
+            <button type="button" id="btn-get-gps" class="btn btn-outline btn-sm">Cek Lokasi</button>
+          </div>
+          <div id="gps-detail" class="small" style="margin-top:6px;"></div>
+        </div>
+
+        <!-- Kamera & Preview -->
+        <div class="camera-box">
+          <div id="camera-placeholder" class="camera-placeholder">
+            Kamera belum aktif.<br />Tekan <strong>Buka Kamera</strong> di bawah untuk selfie absen.
+          </div>
+          <video id="camera-video" class="hidden" autoplay playsinline muted></video>
+          <img id="photo-preview" class="hidden" alt="Preview foto absen" />
+        </div>
+        <canvas id="photo-canvas" class="hidden"></canvas>
+
+        <div class="row" style="justify-content:center; margin-bottom:14px;">
+          <button type="button" id="btn-start-cam" class="btn btn-outline">Buka Kamera</button>
+          <button type="button" id="btn-capture" class="btn btn-primary hidden">Ambil Foto</button>
+          <button type="button" id="btn-retake" class="btn btn-outline hidden">Foto Ulang</button>
+        </div>
+
+        <div class="field">
+          <label>Catatan (opsional)</label>
+          <input id="absen-catatan" type="text" placeholder="Contoh: Apel pagi / dinas lapangan" />
+        </div>
+
+        <button type="button" id="btn-submit-absen" class="btn btn-primary btn-block" disabled>
+          Kirim Absen Datang
+        </button>
+        <div id="absen-submit-status" class="muted small" style="text-align:center; margin-top:8px;"></div>
+      </div>
+    </section>
+
+    <!-- Panel Karyawan: Profil & Ubah Satker -->
+    <section id="tab-profil" class="hidden">
+      <div class="card">
+        <h2>Profil Pegawai</h2>
+        <div class="row" style="margin-bottom:16px;">
+          <img id="prof-avatar" class="avatar" style="width:54px; height:54px;" src="" alt="Foto" />
+          <div>
+            <div id="prof-nama" style="font-weight:800; font-size:1.05rem;">-</div>
+            <div id="prof-email" class="muted small">-</div>
+            <div style="margin-top:4px;">
+              <span id="prof-role" class="badge badge-info">karyawan</span>
+              <span id="prof-status" class="badge badge-ok">aktif</span>
+            </div>
+          </div>
+        </div>
+
+        <form id="form-profil">
+          <div class="field">
+            <label>NIP</label>
+            <input id="prof-nip" type="text" inputmode="numeric" required />
+          </div>
+          <div class="field">
+            <label>Satuan Kerja (Satker)</label>
+            <select id="prof-satker" required></select>
+            <div class="muted small" style="margin-top:4px;">
+              Mengubah satker hanya berlaku untuk absen berikutnya. Riwayat absen lama tidak ikut berubah.
+            </div>
+          </div>
+          <button type="submit" id="btn-prof-save" class="btn btn-primary btn-block">Simpan Perubahan Profil</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Panel Super Admin -->
+    <section id="tab-admin" class="hidden">
+      <div class="pill-tabs">
+        <button type="button" class="pill-tab active" data-admin-sub="monitoring">Monitoring Absen</button>
+        <button type="button" class="pill-tab" data-admin-sub="satker">Master Satker</button>
+        <button type="button" class="pill-tab" data-admin-sub="karyawan">Data Karyawan</button>
+        <button type="button" class="pill-tab" data-admin-sub="settings">Pengaturan</button>
+      </div>
+
+      <!-- Sub: Monitoring -->
+      <div id="admin-sub-monitoring">
+        <div class="grid-4" style="margin-bottom:14px;">
+          <div class="stat-card"><div class="label">Total Hadir</div><div class="value" id="adm-stat-total">0</div></div>
+          <div class="stat-card"><div class="label">Tepat Waktu</div><div class="value" id="adm-stat-tepat" style="color:var(--success);">0</div></div>
+          <div class="stat-card"><div class="label">Terlambat</div><div class="value" id="adm-stat-telat" style="color:var(--warning);">0</div></div>
+          <div class="stat-card"><div class="label">Luar Radius</div><div class="value" id="adm-stat-luar" style="color:var(--danger);">0</div></div>
+        </div>
+
+        <div class="card">
+          <div class="row-between" style="margin-bottom:12px;">
+            <h2 style="margin:0;">Data Absensi Pegawai</h2>
+            <button type="button" id="btn-export-csv" class="btn btn-outline btn-sm">Export CSV</button>
+          </div>
+          <div class="row" style="margin-bottom:12px;">
+            <input id="adm-filter-date" type="date" style="padding:8px 10px; border:1px solid var(--line); border-radius:8px; font-family:inherit;" />
+            <select id="adm-filter-satker" style="padding:8px 10px; border:1px solid var(--line); border-radius:8px; font-family:inherit;">
+              <option value="">Semua Satker</option>
+            </select>
+            <button type="button" id="btn-adm-reload-absen" class="btn btn-primary btn-sm">Tampilkan</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Jam</th>
+                  <th>Nama / NIP</th>
+                  <th>Satker</th>
+                  <th>Status</th>
+                  <th>Jarak</th>
+                  <th>Foto</th>
+                </tr>
+              </thead>
+              <tbody id="adm-absen-body">
+                <tr><td colspan="6" class="muted">Memuat data...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub: Master Satker -->
+      <div id="admin-sub-satker" class="hidden">
+        <div class="card">
+          <div class="row-between" style="margin-bottom:12px;">
+            <h2 style="margin:0;">Daftar Satuan Kerja (Satker)</h2>
+            <button type="button" id="btn-add-satker" class="btn btn-primary btn-sm">+ Tambah Satker</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Kode</th>
+                  <th>Nama Satker</th>
+                  <th>Koordinat (Lat, Lng)</th>
+                  <th>Radius</th>
+                  <th>Status</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="adm-satker-body">
+                <tr><td colspan="6" class="muted">Memuat satker...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub: Data Karyawan -->
+      <div id="admin-sub-karyawan" class="hidden">
+        <div class="card">
+          <div class="row-between" style="margin-bottom:12px;">
+            <h2 style="margin:0;">Daftar Karyawan</h2>
+            <input id="adm-search-user" type="text" placeholder="Cari nama / NIP / satker..." style="padding:7px 12px; border:1px solid var(--line); border-radius:8px; font-family:inherit; min-width:210px;" />
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nama / Email</th>
+                  <th>NIP</th>
+                  <th>Satker</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="adm-users-body">
+                <tr><td colspan="6" class="muted">Memuat karyawan...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub: Pengaturan Global -->
+      <div id="admin-sub-settings" class="hidden">
+        <div class="card" style="max-width:520px;">
+          <h2>Pengaturan Jam &amp; Radius Global</h2>
+          <form id="form-settings">
+            <div class="field">
+              <label>Batas Jam Masuk (Tepat Waktu)</label>
+              <input id="set-jam-masuk" type="time" required />
+            </div>
+            <div class="field">
+              <label>Toleransi Keterlambatan (menit)</label>
+              <input id="set-toleransi" type="number" min="0" max="120" required />
+            </div>
+            <div class="field">
+              <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                <input id="set-wajib-radius" type="checkbox" style="width:auto;" />
+                Wajib berada di dalam radius Satker untuk bisa absen
+              </label>
+              <div class="muted small">Jika dimatikan, pegawai tetap bisa absen di luar radius dengan tanda <strong>Luar Radius</strong>.</div>
+            </div>
+            <div class="field">
+              <label>Zona Waktu</label>
+              <select id="set-timezone">
+                <option value="Asia/Jakarta">WIB (Asia/Jakarta)</option>
+                <option value="Asia/Makassar">WITA (Asia/Makassar)</option>
+                <option value="Asia/Jayapura">WIT (Asia/Jayapura)</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Simpan Pengaturan</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Navigasi Bawah -->
+  <nav id="bottom-nav" class="bottom-nav hidden">
+    <div class="bottom-nav-inner">
+      <button type="button" class="nav-btn active" data-tab="dashboard">
+        <span class="ico">🏠</span><span>Dashboard</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="absen">
+        <span class="ico">📸</span><span>Absen</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="profil">
+        <span class="ico">👤</span><span>Profil</span>
+      </button>
+      <button type="button" id="nav-admin-btn" class="nav-btn hidden" data-tab="admin">
+        <span class="ico">🛠️</span><span>Admin</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modal Tambah/Edit Satker -->
+  <div id="modal-satker" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="row-between" style="margin-bottom:12px;">
+        <h2 id="modal-satker-title" style="margin:0;">Tambah Satker</h2>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-close-satker-modal">✕</button>
+      </div>
+      <form id="form-satker">
+        <input type="hidden" id="satker-id" />
+        <div class="field">
+          <label>Kode Satker (dipakai untuk folder Drive)</label>
+          <input id="satker-kode" type="text" placeholder="Contoh: KP-PLG" required />
+        </div>
+        <div class="field">
+          <label>Nama Satker</label>
+          <input id="satker-nama" type="text" placeholder="Contoh: Kantor Pusat Palembang" required />
+        </div>
+        <div class="field">
+          <label>Alamat</label>
+          <input id="satker-alamat" type="text" placeholder="Alamat lengkap kantor" />
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Latitude</label>
+            <input id="satker-lat" type="number" step="any" required placeholder="-2.976074" />
+          </div>
+          <div class="field">
+            <label>Longitude</label>
+            <input id="satker-lng" type="number" step="any" required placeholder="104.775431" />
+          </div>
+        </div>
+        <button type="button" id="btn-satker-use-gps" class="btn btn-outline btn-sm btn-block" style="margin-bottom:12px;">
+          📍 Gunakan Lokasi Saya Saat Ini
+        </button>
+        <div class="field">
+          <label>Radius Maksimal (meter)</label>
+          <input id="satker-radius" type="number" min="10" max="10000" value="100" required />
+        </div>
+        <div class="field">
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <input id="satker-aktif" type="checkbox" checked style="width:auto;" />
+            Satker Aktif
+          </label>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Simpan Satker</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Edit Karyawan (Admin) -->
+  <div id="modal-user" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="row-between" style="margin-bottom:12px;">
+        <h2 style="margin:0;">Edit Data Karyawan</h2>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-close-user-modal">✕</button>
+      </div>
+      <form id="form-edit-user">
+        <input type="hidden" id="eu-uid" />
+        <div class="field">
+          <label>Nama</label>
+          <input id="eu-nama" type="text" required />
+        </div>
+        <div class="field">
+          <label>NIP</label>
+          <input id="eu-nip" type="text" required />
+        </div>
+        <div class="field">
+          <label>Satker</label>
+          <select id="eu-satker" required></select>
+        </div>
+        <div class="field">
+          <label>Status Akun</label>
+          <select id="eu-status">
+            <option value="aktif">aktif</option>
+            <option value="nonaktif">nonaktif</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Simpan Perubahan</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Firebase & App Logic -->
+  <script type="module">
+    // ============================================================
+    // KONFIGURASI UTAMA (WAJIB DIISI DARI LANGKAH 1 & LANGKAH 2)
+    // ============================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyDGaW34PrQaoIbGOIPxoGNHb0YppDkZEaE",
+      authDomain: "absen-satker-8f0fc.firebaseapp.com",
+      projectId: "absen-satker-8f0fc",
+      storageBucket: "absen-satker-8f0fc.firebasestorage.app",
+      messagingSenderId: "526838545201",
+      appId: "1:526838545201:web:dca9d563e50d991e848e10"
+    };
+
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxwGE_ia14RYlf0eHCI7sBW1hzoNuRCaETc2uTgnCHiIgrJc1lN1MmPEjSyNe0ABHAT1w/exec";
+    // ============================================================
+
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      updateDoc,
+      addDoc,
+      deleteDoc,
+      collection,
+      getDocs,
+      query,
+      where,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const isConfigured =
+      !firebaseConfig.apiKey.startsWith("PASTE_") &&
+      !APPS_SCRIPT_URL.startsWith("PASTE_");
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg, ms = 3200) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add("hidden"), ms);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    if (!isConfigured) {
+      $("view-loading").classList.add("hidden");
+      $("view-login").classList.remove("hidden");
+      $("config-warning").classList.remove("hidden");
+      $("btn-google-login").disabled = true;
+      throw new Error("firebaseConfig dan APPS_SCRIPT_URL belum diisi.");
+    }
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+
+    // State Global
+    const state = {
+      authUser: null,
+      profile: null,
+      satkerList: [],
+      settings: {
+        jamMasuk: "07:30",
+        toleransiTelatMenit: 15,
+        wajibDalamRadius: true,
+        timezone: "Asia/Jakarta"
+      },
+      todayAbsen: null,
+      gps: null, // { lat, lng, akurasiMeter, jarakMeter, inRadius }
+      stream: null,
+      photoDataUrl: null,
+      adminAbsenRows: [],
+      adminUsers: []
+    };
+
+    // Helper Tanggal & Waktu sesuai Zona Waktu
+    function getTodayStr(tz = state.settings.timezone || "Asia/Jakarta") {
+      return new Intl.DateTimeFormat("en-CA", {
+        timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit"
+      }).format(new Date()); // YYYY-MM-DD
+    }
+
+    function getCurrentMonthStr() {
+      return getTodayStr().slice(0, 7); // YYYY-MM
+    }
+
+    function formatTime(dateObj, tz = state.settings.timezone || "Asia/Jakarta") {
+      if (!dateObj) return "-";
+      const d = dateObj.toDate ? dateObj.toDate() : new Date(dateObj);
+      return new Intl.DateTimeFormat("id-ID", {
+        timeZone: tz, hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+      }).format(d);
+    }
+
+    function getMinutesOfDay(dateObj, tz = state.settings.timezone || "Asia/Jakarta") {
+      const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false
+      }).formatToParts(dateObj);
+      const h = Number(parts.find((p) => p.type === "hour")?.value || 0);
+      const m = Number(parts.find((p) => p.type === "minute")?.value || 0);
+      return h * 60 + m;
+    }
+
+    function haversineMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    }
+
+    function statusBadge(st) {
+      if (st === "tepat_waktu") return `<span class="badge badge-ok">Tepat Waktu</span>`;
+      if (st === "terlambat") return `<span class="badge badge-warn">Terlambat</span>`;
+      if (st === "luar_radius") return `<span class="badge badge-danger">Luar Radius</span>`;
+      return `<span class="badge badge-info">${escapeHtml(st || "-")}</span>`;
+    }
+
+    // Jam real-time dashboard
+    setInterval(() => {
+      const tz = state.settings.timezone || "Asia/Jakarta";
+      const now = new Date();
+      if ($("dash-clock")) {
+        $("dash-clock").textContent = formatTime(now, tz);
+      }
+      if ($("dash-date")) {
+        $("dash-date").textContent = new Intl.DateTimeFormat("id-ID", {
+          timeZone: tz, weekday: "long", day: "numeric", month: "long", year: "numeric"
+        }).format(now);
+      }
+    }, 1000);
+
+    // Load Master Data
+    async function loadSettings() {
+      try {
+        const snap = await getDoc(doc(db, "settings", "general"));
+        if (snap.exists()) {
+          state.settings = { ...state.settings, ...snap.data() };
+        }
+      } catch (e) {
+        console.warn("Gagal memuat settings:", e);
+      }
+    }
+
+    async function loadSatkerList() {
+      const snap = await getDocs(collection(db, "satker"));
+      state.satkerList = snap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => String(a.nama || "").localeCompare(String(b.nama || "")));
+    }
+
+    function populateSatkerSelect(selectEl, onlyActive = true, includeAllOption = false) {
+      const currentVal = selectEl.value;
+      const list = onlyActive ? state.satkerList.filter((s) => s.aktif !== false) : state.satkerList;
+      let html = includeAllOption ? `<option value="">Semua Satker</option>` : `<option value="">-- Pilih Satker --</option>`;
+      for (const s of list) {
+        html += `<option value="${escapeHtml(s.id)}">${escapeHtml(s.kode)} — ${escapeHtml(s.nama)}</option>`;
+      }
+      selectEl.innerHTML = html;
+      if (currentVal && [...selectEl.options].some((o) => o.value === currentVal)) {
+        selectEl.value = currentVal;
+      }
+    }
+
+    function getMySatker() {
+      return state.satkerList.find((s) => s.id === state.profile?.satkerId) || null;
+    }
+
+    // View Switcher
+    function showView(viewId) {
+      ["view-loading", "view-login", "view-onboarding", "app-header", "app-main", "bottom-nav"].forEach((id) => {
+        $(id).classList.add("hidden");
+      });
+      if (viewId === "login") $("view-login").classList.remove("hidden");
+      if (viewId === "onboarding") $("view-onboarding").classList.remove("hidden");
+      if (viewId === "app") {
+        $("app-header").classList.remove("hidden");
+        $("app-main").classList.remove("hidden");
+        $("bottom-nav").classList.remove("hidden");
+      }
+    }
+
+    function switchTab(tab) {
+      stopCamera();
+      ["dashboard", "absen", "profil", "admin"].forEach((t) => {
+        $(`tab-${t}`).classList.toggle("hidden", t !== tab);
+      });
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === tab);
+      });
+      if (tab === "dashboard") renderDashboard();
+      if (tab === "absen") renderAbsenTab();
+      if (tab === "profil") renderProfilTab();
+      if (tab === "admin") renderAdminTab();
+    }
+
+    // Login & Logout
+    $("btn-google-login").addEventListener("click", async () => {
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (e) {
+        showToast("Login gagal: " + e.message, 4500);
+      }
+    });
+
+    const doLogout = async () => {
+      stopCamera();
+      await signOut(auth);
+    };
+    $("btn-logout").addEventListener("click", doLogout);
+    $("btn-ob-logout").addEventListener("click", doLogout);
+
+    // Auth Listener
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        state.authUser = null;
+        state.profile = null;
+        showView("login");
+        return;
+      }
+      state.authUser = user;
+      await Promise.all([loadSettings(), loadSatkerList()]);
+
+      const userRef = doc(db, "users", user.uid);
+      const userSnap = await getDoc(userRef);
+
+      if (!userSnap.exists() || !userSnap.data().nip || !userSnap.data().satkerId) {
+        // Onboarding: Isi NIP & Satker
+        $("ob-nama").value = userSnap.exists() ? (userSnap.data().nama || user.displayName || "") : (user.displayName || "");
+        populateSatkerSelect($("ob-satker"), true, false);
+        const hasActiveSatker = state.satkerList.some((s) => s.aktif !== false);
+        $("ob-satker-empty").classList.toggle("hidden", hasActiveSatker);
+        $("btn-ob-save").disabled = !hasActiveSatker;
+
+        // Jika ternyata sudah super_admin tetapi belum ada NIP/satker, tetap boleh masuk dashboard
+        if (userSnap.exists() && userSnap.data().role === "super_admin") {
+          state.profile = userSnap.data();
+          bootApp();
+          return;
+        }
+        showView("onboarding");
+        return;
+      }
+
+      const data = userSnap.data();
+      if (data.status === "nonaktif") {
+        showToast("Akun Anda sedang dinonaktifkan oleh admin.", 5000);
+        await signOut(auth);
+        return;
+      }
+
+      state.profile = data;
+      bootApp();
+    });
+
+    // Simpan Onboarding -> Langsung Aktif
+    $("form-onboarding").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const nama = $("ob-nama").value.trim();
+      const nip = $("ob-nip").value.trim();
+      const satkerId = $("ob-satker").value;
+      const satkerObj = state.satkerList.find((s) => s.id === satkerId);
+      if (!nip || !satkerObj) {
+        showToast("Mohon lengkapi NIP dan pilihan Satker.");
+        return;
+      }
+
+      $("btn-ob-save").disabled = true;
+      try {
+        const payload = {
+          uid: state.authUser.uid,
+          email: state.authUser.email || "",
+          nama,
+          nip,
+          photoURL: state.authUser.photoURL || "",
+          role: "karyawan",
+          status: "aktif",
+          satkerId: satkerObj.id,
+          satkerNama: satkerObj.nama,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        };
+        await setDoc(doc(db, "users", state.authUser.uid), payload, { merge: true });
+        state.profile = payload;
+        showToast("Akun aktif! Selamat datang.");
+        bootApp();
+      } catch (err) {
+        showToast("Gagal menyimpan: " + err.message, 4500);
+      } finally {
+        $("btn-ob-save").disabled = false;
+      }
+    });
+
+    function bootApp() {
+      $("header-subtitle").textContent = state.profile.satkerNama || "Belum pilih satker";
+      $("header-role-badge").textContent = state.profile.role;
+      $("header-avatar").src = state.profile.photoURL || state.authUser.photoURL || "";
+      $("nav-admin-btn").classList.toggle("hidden", state.profile.role !== "super_admin");
+      $("dash-month-filter").value = getCurrentMonthStr();
+      $("adm-filter-date").value = getTodayStr();
+      showView("app");
+      switchTab("dashboard");
+    }
+
+    // Bottom Navigation
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    // ===================== DASHBOARD =====================
+    async function loadTodayAbsen() {
+      const today = getTodayStr();
+      const snap = await getDoc(doc(db, "absensi", `${state.authUser.uid}_${today}`));
+      state.todayAbsen = snap.exists() ? { id: snap.id, ...snap.data() } : null;
+    }
+
+    async function renderDashboard() {
+      await loadTodayAbsen();
+      $("dash-greeting").textContent = `${state.profile.nama} • NIP: ${state.profile.nip || "-"}`;
+
+      if (state.todayAbsen) {
+        $("dash-today-action").innerHTML = statusBadge(state.todayAbsen.statusKehadiran);
+        $("dash-today-detail").classList.remove("hidden");
+        $("dash-today-detail").innerHTML = `
+          <div class="row-between">
+            <div>
+              <h3>✅ Sudah Absen Hari Ini</h3>
+              <div class="muted small">Jam ${formatTime(state.todayAbsen.waktu)} • ${escapeHtml(state.todayAbsen.satkerNama)} • Jarak ${state.todayAbsen.lokasi?.jarakMeter ?? "-"} m</div>
+            </div>
+            ${state.todayAbsen.foto?.url ? `<a class="btn btn-outline btn-sm" href="${escapeHtml(state.todayAbsen.foto.url)}" target="_blank" rel="noopener">Lihat Foto</a>` : ""}
+          </div>
+        `;
+      } else {
+        $("dash-today-action").innerHTML = `<button type="button" class="btn btn-primary" id="btn-go-absen">Absen Sekarang</button>`;
+        $("dash-today-detail").classList.add("hidden");
+        $("btn-go-absen").addEventListener("click", () => switchTab("absen"));
+      }
+
+      await loadMyHistory();
+    }
+
+    async function loadMyHistory() {
+      const month = $("dash-month-filter").value || getCurrentMonthStr();
+      const q = query(collection(db, "absensi"), where("uid", "==", state.authUser.uid));
+      const snap = await getDocs(q);
+      const rows = snap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .filter((r) => String(r.tanggal || "").startsWith(month))
+        .sort((a, b) => String(b.tanggal).localeCompare(String(a.tanggal)));
+
+      let tepat = 0, telat = 0, luar = 0;
+      rows.forEach((r) => {
+        if (r.statusKehadiran === "tepat_waktu") tepat++;
+        if (r.statusKehadiran === "terlambat") telat++;
+        if (r.statusKehadiran === "luar_radius") luar++;
+      });
+      $("stat-tepat").textContent = tepat;
+      $("stat-telat").textContent = telat;
+      $("stat-luar").textContent = luar;
+
+      const tbody = $("dash-history-body");
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="muted">Belum ada riwayat absen di bulan ${escapeHtml(month)}.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rows.map((r) => `
+        <tr>
+          <td>${escapeHtml(r.tanggal)}</td>
+          <td>${formatTime(r.waktu)}</td>
+          <td>${escapeHtml(r.satkerNama)}</td>
+          <td>${statusBadge(r.statusKehadiran)}</td>
+          <td>${r.lokasi?.jarakMeter ?? "-"} m</td>
+          <td>${r.foto?.url ? `<a href="${escapeHtml(r.foto.url)}" target="_blank" rel="noopener">Lihat</a>` : "-"}</td>
+        </tr>
+      `).join("");
+    }
+    $("dash-month-filter").addEventListener("change", loadMyHistory);
+
+    // ===================== ABSEN DATANG =====================
+    async function renderAbsenTab() {
+      await Promise.all([loadSatkerList(), loadTodayAbsen()]);
+      const satker = getMySatker();
+      state.photoDataUrl = null;
+      state.gps = null;
+      resetPhotoUI();
+
+      if (state.todayAbsen) {
+        $("absen-form-card").classList.add("hidden");
+        $("absen-already-card").classList.remove("hidden");
+        $("absen-already-card").innerHTML = `
+          <h2>✅ Anda Sudah Absen Hari Ini</h2>
+          <p class="muted" style="margin-bottom:12px;">
+            Tanggal ${escapeHtml(state.todayAbsen.tanggal)} pukul <strong>${formatTime(state.todayAbsen.waktu)}</strong> di <strong>${escapeHtml(state.todayAbsen.satkerNama)}</strong>.
+          </p>
+          <div class="row">
+            ${statusBadge(state.todayAbsen.statusKehadiran)}
+            <span class="muted small">Jarak: ${state.todayAbsen.lokasi?.jarakMeter ?? "-"} meter</span>
+            ${state.todayAbsen.foto?.url ? `<a class="btn btn-outline btn-sm" href="${escapeHtml(state.todayAbsen.foto.url)}" target="_blank" rel="noopener">Buka Foto di Drive</a>` : ""}
+          </div>
+        `;
+        return;
+      }
+
+      $("absen-already-card").classList.add("hidden");
+      $("absen-form-card").classList.remove("hidden");
+
+      if (!satker) {
+        $("absen-info-bar").className = "alert alert-warn";
+        $("absen-info-bar").textContent = "Satker Anda belum ditemukan. Silakan pilih Satker di menu Profil terlebih dahulu.";
+        $("btn-get-gps").disabled = true;
+        $("btn-start-cam").disabled = true;
+        return;
+      }
+
+      $("btn-get-gps").disabled = false;
+      $("btn-start-cam").disabled = false;
+      $("absen-info-bar").className = "alert alert-info";
+      $("absen-info-bar").innerHTML = `
+        Satker: <strong>${escapeHtml(satker.nama)}</strong> (radius <strong>${satker.radiusMeter} m</strong>) •
+        Batas tepat waktu: <strong>${escapeHtml(state.settings.jamMasuk)}</strong> (+${state.settings.toleransiTelatMenit} menit toleransi)
+      `;
+      $("gps-status").textContent = "Tekan \"Cek Lokasi\" untuk mengambil GPS.";
+      $("gps-detail").innerHTML = "";
+      updateSubmitEnabled();
+    }
+
+    function updateSubmitEnabled() {
+      const hasGps = !!state.gps;
+      const hasPhoto = !!state.photoDataUrl;
+      const radiusOk = !state.settings.wajibDalamRadius || (state.gps && state.gps.inRadius);
+      $("btn-submit-absen").disabled = !(hasGps && hasPhoto && radiusOk);
+    }
+
+    // Ambil GPS
+    $("btn-get-gps").addEventListener("click", () => {
+      const satker = getMySatker();
+      if (!satker) return;
+      if (!navigator.geolocation) {
+        showToast("Browser tidak mendukung GPS.");
+        return;
+      }
+      $("gps-status").textContent = "Mengambil koordinat GPS...";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          const akurasiMeter = Math.round(pos.coords.accuracy || 0);
+          const jarakMeter = haversineMeters(lat, lng, Number(satker.lat), Number(satker.lng));
+          const inRadius = jarakMeter <= Number(satker.radiusMeter || 100);
+          state.gps = { lat, lng, akurasiMeter, jarakMeter, inRadius };
+
+          $("gps-status").innerHTML = inRadius
+            ? `<span class="badge badge-ok">Di Dalam Radius (${jarakMeter} m)</span>`
+            : `<span class="badge badge-danger">Di Luar Radius (${jarakMeter} m / maks ${satker.radiusMeter} m)</span>`;
+
+          $("gps-detail").innerHTML = `
+            Koordinat: <code>${lat.toFixed(6)}, ${lng.toFixed(6)}</code> (akurasi ±${akurasiMeter} m)
+            ${!inRadius && state.settings.wajibDalamRadius ? `<div style="color:var(--danger); margin-top:4px;">Anda harus berada dalam radius ${satker.radiusMeter} m untuk mengirim absen.</div>` : ""}
+          `;
+          updateSubmitEnabled();
+        },
+        (err) => {
+          $("gps-status").textContent = "Gagal mengambil GPS: " + err.message;
+          showToast("Pastikan izin lokasi diaktifkan di browser.", 4000);
+        },
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+      );
+    });
+
+    // Kamera & Watermark
+    function resetPhotoUI() {
+      $("camera-placeholder").classList.remove("hidden");
+      $("camera-video").classList.add("hidden");
+      $("photo-preview").classList.add("hidden");
+      $("btn-start-cam").classList.remove("hidden");
+      $("btn-capture").classList.add("hidden");
+      $("btn-retake").classList.add("hidden");
+    }
+
+    function stopCamera() {
+      if (state.stream) {
+        state.stream.getTracks().forEach((t) => t.stop());
+        state.stream = null;
+      }
+    }
+
+    $("btn-start-cam").addEventListener("click", async () => {
+      try {
+        stopCamera();
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user", width: { ideal: 720 }, height: { ideal: 960 } },
+          audio: false
+        });
+        state.stream = stream;
+        $("camera-video").srcObject = stream;
+        $("camera-placeholder").classList.add("hidden");
+        $("photo-preview").classList.add("hidden");
+        $("camera-video").classList.remove("hidden");
+        $("btn-start-cam").classList.add("hidden");
+        $("btn-capture").classList.remove("hidden");
+        $("btn-retake").classList.add("hidden");
+      } catch (err) {
+        showToast("Tidak bisa membuka kamera. Pastikan izin kamera aktif & pakai HTTPS.", 4500);
+      }
+    });
+
+    $("btn-capture").addEventListener("click", () => {
+      const video = $("camera-video");
+      const canvas = $("photo-canvas");
+      const maxW = 800;
+      const vw = video.videoWidth || 640;
+      const vh = video.videoHeight || 800;
+      const scale = Math.min(1, maxW / vw);
+      canvas.width = Math.round(vw * scale);
+      canvas.height = Math.round(vh * scale);
+
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      // Tempel Watermark
+      const satker = getMySatker();
+      const now = new Date();
+      const tz = state.settings.timezone || "Asia/Jakarta";
+      const waktuStr = `${getTodayStr(tz)} ${formatTime(now, tz)}`;
+      const gpsStr = state.gps
+        ? `${state.gps.lat.toFixed(6)}, ${state.gps.lng.toFixed(6)} (${state.gps.jarakMeter} m)`
+        : "GPS belum dicek";
+
+      const lines = [
+        `${state.profile.nama} (${state.profile.nip})`,
+        `Satker: ${satker ? `${satker.kode} - ${satker.nama}` : "-"}`,
+        `Waktu: ${waktuStr}`,
+        `Lokasi: ${gpsStr}`
+      ];
+      const pad = 16;
+      const fontSize = Math.max(14, Math.round(canvas.width * 0.026));
+      const lineH = Math.round(fontSize * 1.42);
+      const boxH = lines.length * lineH + pad * 1.6;
+
+      ctx.fillStyle = "rgba(16, 42, 42, 0.72)";
+      ctx.fillRect(0, canvas.height - boxH, canvas.width, boxH);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `600 ${fontSize}px Inter, system-ui, sans-serif`;
+      lines.forEach((line, i) => {
+        ctx.fillText(line, pad, canvas.height - boxH + pad + fontSize * 0.6 + i * lineH);
+      });
+
+      state.photoDataUrl = canvas.toDataURL("image/jpeg", 0.72);
+      $("photo-preview").src = state.photoDataUrl;
+      stopCamera();
+
+      $("camera-video").classList.add("hidden");
+      $("photo-preview").classList.remove("hidden");
+      $("btn-capture").classList.add("hidden");
+      $("btn-retake").classList.remove("hidden");
+      updateSubmitEnabled();
+    });
+
+    $("btn-retake").addEventListener("click", () => {
+      state.photoDataUrl = null;
+      updateSubmitEnabled();
+      $("btn-start-cam").click();
+    });
+
+    // Submit Absen: 1) Upload ke Apps Script (Drive + Sheet) -> 2) Simpan Firestore
+    $("btn-submit-absen").addEventListener("click", async () => {
+      const satker = getMySatker();
+      if (!satker || !state.gps || !state.photoDataUrl) return;
+
+      $("btn-submit-absen").disabled = true;
+      $("absen-submit-status").textContent = "1/2 Mengunggah foto ke Google Drive...";
+
+      try {
+        const tanggal = getTodayStr();
+        const fileName = `${satker.kode}_${state.profile.nip}_${tanggal}.jpg`;
+
+        // Upload dengan text/plain agar bebas blokir CORS preflight
+        const uploadRes = await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            fileName,
+            satkerKode: satker.kode,
+            tanggal,
+            nip: state.profile.nip,
+            nama: state.profile.nama,
+            mimeType: "image/jpeg",
+            base64: state.photoDataUrl
+          })
+        });
+        const uploadJson = await uploadRes.json();
+        if (!uploadJson.ok) {
+          throw new Error(uploadJson.error || "Upload foto ke Drive gagal.");
+        }
+
+        $("absen-submit-status").textContent = "2/2 Menyimpan data absensi ke Firebase...";
+
+        // Hitung status kehadiran
+        const [jmH, jmM] = String(state.settings.jamMasuk || "07:30").split(":").map(Number);
+        const batasMenit = jmH * 60 + jmM + Number(state.settings.toleransiTelatMenit || 0);
+        const sekarangMenit = getMinutesOfDay(new Date());
+
+        let statusKehadiran = "tepat_waktu";
+        if (!state.gps.inRadius) {
+          statusKehadiran = "luar_radius";
+        } else if (sekarangMenit > batasMenit) {
+          statusKehadiran = "terlambat";
+        }
+
+        const absenId = `${state.authUser.uid}_${tanggal}`;
+        await setDoc(doc(db, "absensi", absenId), {
+          uid: state.authUser.uid,
+          nama: state.profile.nama,
+          nip: state.profile.nip,
+          satkerId: satker.id,
+          satkerNama: satker.nama,
+          tanggal,
+          waktu: serverTimestamp(),
+          statusKehadiran,
+          lokasi: {
+            lat: state.gps.lat,
+            lng: state.gps.lng,
+            akurasiMeter: state.gps.akurasiMeter,
+            jarakMeter: state.gps.jarakMeter
+          },
+          foto: {
+            url: uploadJson.urlFoto,
+            fileId: uploadJson.fileId,
+            status: "uploaded"
+          },
+          catatan: $("absen-catatan").value.trim()
+        });
+
+        showToast("Absen berhasil tercatat!");
+        $("absen-catatan").value = "";
+        $("absen-submit-status").textContent = "";
+        switchTab("dashboard");
+      } catch (err) {
+        $("absen-submit-status").textContent = "";
+        showToast("Gagal mengirim absen: " + err.message, 5000);
+        updateSubmitEnabled();
+      }
+    });
+
+    // ===================== PROFIL =====================
+    async function renderProfilTab() {
+      await loadSatkerList();
+      $("prof-avatar").src = state.profile.photoURL || state.authUser.photoURL || "";
+      $("prof-nama").textContent = state.profile.nama;
+      $("prof-email").textContent = state.profile.email;
+      $("prof-role").textContent = state.profile.role;
+      $("prof-status").textContent = state.profile.status;
+      $("prof-nip").value = state.profile.nip || "";
+      populateSatkerSelect($("prof-satker"), true, false);
+      $("prof-satker").value = state.profile.satkerId || "";
+    }
+
+    $("form-profil").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const nip = $("prof-nip").value.trim();
+      const satkerId = $("prof-satker").value;
+      const satkerObj = state.satkerList.find((s) => s.id === satkerId);
+      if (!nip || !satkerObj) return;
+
+      $("btn-prof-save").disabled = true;
+      try {
+        await updateDoc(doc(db, "users", state.authUser.uid), {
+          nip,
+          satkerId: satkerObj.id,
+          satkerNama: satkerObj.nama,
+          updatedAt: serverTimestamp()
+        });
+        state.profile.nip = nip;
+        state.profile.satkerId = satkerObj.id;
+        state.profile.satkerNama = satkerObj.nama;
+        $("header-subtitle").textContent = satkerObj.nama;
+        showToast("Profil & satker berhasil diperbarui.");
+      } catch (err) {
+        showToast("Gagal update profil: " + err.message, 4000);
+      } finally {
+        $("btn-prof-save").disabled = false;
+      }
+    });
+
+    // ===================== SUPER ADMIN =====================
+    document.querySelectorAll(".pill-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".pill-tab").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.dataset.adminSub;
+        ["monitoring", "satker", "karyawan", "settings"].forEach((s) => {
+          $(`admin-sub-${s}`).classList.toggle("hidden", s !== target);
+        });
+        if (target === "monitoring") loadAdminAbsen();
+        if (target === "satker") renderAdminSatker();
+        if (target === "karyawan") loadAdminUsers();
+        if (target === "settings") renderAdminSettings();
+      });
+    });
+
+    async function renderAdminTab() {
+      await loadSatkerList();
+      populateSatkerSelect($("adm-filter-satker"), false, true);
+      loadAdminAbsen();
+    }
+
+    async function loadAdminAbsen() {
+      const dateVal = $("adm-filter-date").value || getTodayStr();
+      const satkerFilter = $("adm-filter-satker").value;
+      const q = query(collection(db, "absensi"), where("tanggal", "==", dateVal));
+      const snap = await getDocs(q);
+      let rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      if (satkerFilter) rows = rows.filter((r) => r.satkerId === satkerFilter);
+      rows.sort((a, b) => (a.waktu?.seconds || 0) - (b.waktu?.seconds || 0));
+      state.adminAbsenRows = rows;
+
+      $("adm-stat-total").textContent = rows.length;
+      $("adm-stat-tepat").textContent = rows.filter((r) => r.statusKehadiran === "tepat_waktu").length;
+      $("adm-stat-telat").textContent = rows.filter((r) => r.statusKehadiran === "terlambat").length;
+      $("adm-stat-luar").textContent = rows.filter((r) => r.statusKehadiran === "luar_radius").length;
+
+      const tbody = $("adm-absen-body");
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="muted">Tidak ada data absen untuk tanggal ${escapeHtml(dateVal)}.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rows.map((r) => `
+        <tr>
+          <td>${formatTime(r.waktu)}</td>
+          <td><strong>${escapeHtml(r.nama)}</strong><div class="muted small">${escapeHtml(r.nip)}</div></td>
+          <td>${escapeHtml(r.satkerNama)}</td>
+          <td>${statusBadge(r.statusKehadiran)}</td>
+          <td>${r.lokasi?.jarakMeter ?? "-"} m</td>
+          <td>${r.foto?.url ? `<a href="${escapeHtml(r.foto.url)}" target="_blank" rel="noopener">Lihat</a>` : "-"}</td>
+        </tr>
+      `).join("");
+    }
+    $("btn-adm-reload-absen").addEventListener("click", loadAdminAbsen);
+
+    // Export CSV
+    $("btn-export-csv").addEventListener("click", () => {
+      if (!state.adminAbsenRows.length) {
+        showToast("Tidak ada data untuk diekspor.");
+        return;
+      }
+      const csvCell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const header = ["Tanggal", "Jam", "NIP", "Nama", "Satker", "Status", "Jarak (m)", "Latitude", "Longitude", "URL Foto", "Catatan"];
+      const lines = [header.map(csvCell).join(",")];
+      state.adminAbsenRows.forEach((r) => {
+        lines.push([
+          r.tanggal, formatTime(r.waktu), `'${r.nip}`, r.nama, r.satkerNama,
+          r.statusKehadiran, r.lokasi?.jarakMeter ?? "", r.lokasi?.lat ?? "",
+          r.lokasi?.lng ?? "", r.foto?.url ?? "", r.catatan ?? ""
+        ].map(csvCell).join(","));
+      });
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `rekap-absensi-${$("adm-filter-date").value || getTodayStr()}.csv`;
+      a.click();
+    });
+
+    // Master Satker
+    async function renderAdminSatker() {
+      await loadSatkerList();
+      const tbody = $("adm-satker-body");
+      if (!state.satkerList.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="muted">Belum ada satker. Klik <strong>+ Tambah Satker</strong> di kanan atas.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = state.satkerList.map((s) => `
+        <tr>
+          <td><strong>${escapeHtml(s.kode)}</strong></td>
+          <td>${escapeHtml(s.nama)}<div class="muted small">${escapeHtml(s.alamat || "")}</div></td>
+          <td class="small">${s.lat}, ${s.lng}</td>
+          <td>${s.radiusMeter} m</td>
+          <td>${s.aktif !== false ? `<span class="badge badge-ok">Aktif</span>` : `<span class="badge badge-danger">Nonaktif</span>`}</td>
+          <td>
+            <div class="row" style="gap:4px;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="window.__editSatker('${escapeHtml(s.id)}')">Edit</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="window.__delSatker('${escapeHtml(s.id)}')">Hapus</button>
+            </div>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    $("btn-add-satker").addEventListener("click", () => {
+      $("modal-satker-title").textContent = "Tambah Satker";
+      $("satker-id").value = "";
+      $("satker-kode").value = "";
+      $("satker-nama").value = "";
+      $("satker-alamat").value = "";
+      $("satker-lat").value = "";
+      $("satker-lng").value = "";
+      $("satker-radius").value = 100;
+      $("satker-aktif").checked = true;
+      $("modal-satker").classList.remove("hidden");
+    });
+
+    window.__editSatker = (id) => {
+      const s = state.satkerList.find((x) => x.id === id);
+      if (!s) return;
+      $("modal-satker-title").textContent = "Edit Satker";
+      $("satker-id").value = s.id;
+      $("satker-kode").value = s.kode || "";
+      $("satker-nama").value = s.nama || "";
+      $("satker-alamat").value = s.alamat || "";
+      $("satker-lat").value = s.lat ?? "";
+      $("satker-lng").value = s.lng ?? "";
+      $("satker-radius").value = s.radiusMeter ?? 100;
+      $("satker-aktif").checked = s.aktif !== false;
+      $("modal-satker").classList.remove("hidden");
+    };
+
+    window.__delSatker = async (id) => {
+      if (!confirm("Yakin ingin menghapus satker ini?")) return;
+      await deleteDoc(doc(db, "satker", id));
+      showToast("Satker dihapus.");
+      renderAdminSatker();
+    };
+
+    $("btn-close-satker-modal").addEventListener("click", () => $("modal-satker").classList.add("hidden"));
+
+    $("btn-satker-use-gps").addEventListener("click", () => {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          $("satker-lat").value = pos.coords.latitude.toFixed(6);
+          $("satker-lng").value = pos.coords.longitude.toFixed(6);
+          showToast("Koordinat lokasi saat ini berhasil diisi.");
+        },
+        (err) => showToast("Gagal ambil GPS: " + err.message)
+      );
+    });
+
+    $("form-satker").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = $("satker-id").value;
+      const data = {
+        kode: $("satker-kode").value.trim().toUpperCase(),
+        nama: $("satker-nama").value.trim(),
+        alamat: $("satker-alamat").value.trim(),
+        lat: Number($("satker-lat").value),
+        lng: Number($("satker-lng").value),
+        radiusMeter: Number($("satker-radius").value),
+        aktif: $("satker-aktif").checked
+      };
+      if (id) {
+        await updateDoc(doc(db, "satker", id), data);
+        showToast("Satker diperbarui.");
+      } else {
+        await addDoc(collection(db, "satker"), data);
+        showToast("Satker baru ditambahkan.");
+      }
+      $("modal-satker").classList.add("hidden");
+      renderAdminSatker();
+      populateSatkerSelect($("adm-filter-satker"), false, true);
+    });
+
+    // Data Karyawan
+    async function loadAdminUsers() {
+      const snap = await getDocs(collection(db, "users"));
+      state.adminUsers = snap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => String(a.nama || "").localeCompare(String(b.nama || "")));
+      renderAdminUsersTable();
+    }
+
+    function renderAdminUsersTable() {
+      const kw = $("adm-search-user").value.trim().toLowerCase();
+      const filtered = state.adminUsers.filter((u) =>
+        `${u.nama} ${u.email} ${u.nip} ${u.satkerNama}`.toLowerCase().includes(kw)
+      );
+      const tbody = $("adm-users-body");
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="muted">Tidak ada karyawan ditemukan.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = filtered.map((u) => `
+        <tr>
+          <td><strong>${escapeHtml(u.nama)}</strong><div class="muted small">${escapeHtml(u.email)}</div></td>
+          <td>${escapeHtml(u.nip || "-")}</td>
+          <td>${escapeHtml(u.satkerNama || "-")}</td>
+          <td><span class="badge badge-info">${escapeHtml(u.role)}</span></td>
+          <td>${u.status === "aktif" ? `<span class="badge badge-ok">aktif</span>` : `<span class="badge badge-danger">nonaktif</span>`}</td>
+          <td><button type="button" class="btn btn-outline btn-sm" onclick="window.__editUser('${escapeHtml(u.id)}')">Edit</button></td>
+        </tr>
+      `).join("");
+    }
+    $("adm-search-user").addEventListener("input", renderAdminUsersTable);
+
+    window.__editUser = async (uid) => {
+      await loadSatkerList();
+      const u = state.adminUsers.find((x) => x.id === uid);
+      if (!u) return;
+      $("eu-uid").value = uid;
+      $("eu-nama").value = u.nama || "";
+      $("eu-nip").value = u.nip || "";
+      populateSatkerSelect($("eu-satker"), false, false);
+      $("eu-satker").value = u.satkerId || "";
+      $("eu-status").value = u.status || "aktif";
+      $("modal-user").classList.remove("hidden");
+    };
+    $("btn-close-user-modal").addEventListener("click", () => $("modal-user").classList.add("hidden"));
+
+    $("form-edit-user").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const uid = $("eu-uid").value;
+      const satkerId = $("eu-satker").value;
+      const satkerObj = state.satkerList.find((s) => s.id === satkerId);
+      await updateDoc(doc(db, "users", uid), {
+        nama: $("eu-nama").value.trim(),
+        nip: $("eu-nip").value.trim(),
+        satkerId: satkerObj ? satkerObj.id : "",
+        satkerNama: satkerObj ? satkerObj.nama : "",
+        status: $("eu-status").value,
+        updatedAt: serverTimestamp()
+      });
+      $("modal-user").classList.add("hidden");
+      showToast("Data karyawan diperbarui.");
+      loadAdminUsers();
+    });
+
+    // Pengaturan
+    async function renderAdminSettings() {
+      await loadSettings();
+      $("set-jam-masuk").value = state.settings.jamMasuk || "07:30";
+      $("set-toleransi").value = state.settings.toleransiTelatMenit ?? 15;
+      $("set-wajib-radius").checked = state.settings.wajibDalamRadius !== false;
+      $("set-timezone").value = state.settings.timezone || "Asia/Jakarta";
+    }
+
+    $("form-settings").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const data = {
+        jamMasuk: $("set-jam-masuk").value || "07:30",
+        toleransiTelatMenit: Number($("set-toleransi").value || 0),
+        wajibDalamRadius: $("set-wajib-radius").checked,
+        timezone: $("set-timezone").value || "Asia/Jakarta"
+      };
+      await setDoc(doc(db, "settings", "general"), data, { merge: true });
+      state.settings = data;
+      showToast("Pengaturan berhasil disimpan.");
+    });
+  </script>
+</body>
+</html>

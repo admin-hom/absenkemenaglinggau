@@ -546,7 +546,7 @@
         <div class="card" style="background:var(--surface-soft); box-shadow:none; padding:12px;">
           <div class="row-between">
             <div>
-              <h3 style="font-size:0.88rem;">Lokasi GPS &amp; Radius Satker</h3>
+              <h3 style="font-size:0.88rem;">Lokasi GPS &amp; Jarak</h3>
               <div id="gps-status" class="muted small">Belum diambil. Tekan tombol "Cek Lokasi".</div>
             </div>
             <button type="button" id="btn-get-gps" class="btn btn-outline btn-sm">Cek Lokasi</button>
@@ -1073,7 +1073,7 @@
       settings: {
         jamMasuk: "07:30",
         toleransiTelatMenit: 15,
-        wajibDalamRadius: true,
+        wajibDalamRadius: false,
         timezone: "Asia/Jakarta",
         lokasiNama: "",
         lokasiLat: null,
@@ -1588,7 +1588,7 @@
       $("absen-info-bar").innerHTML = `
         ${adminNote}
         <div><strong>Kegiatan:</strong> ${escapeHtml(activeLoc.kegiatanNama)}</div>
-        <div><strong>Lokasi:</strong> ${escapeHtml(activeLoc.nama)} (radius <strong>${activeLoc.radiusMeter} m</strong>)</div>
+        <div><strong>Lokasi:</strong> ${escapeHtml(activeLoc.nama)}</div>
         <div class="small" style="margin-top:2px;">Satker Anda: <strong>${escapeHtml(satker ? satker.nama : "-")}</strong> • Batas tepat waktu: <strong>${escapeHtml(state.settings.jamMasuk)}</strong> (+${state.settings.toleransiTelatMenit} mnt)</div>
         <div class="small" style="margin-top:2px;">Masa aktif: ${escapeHtml(formatDateTimeID(activeLoc.aktifMulai))} s.d. ${escapeHtml(formatDateTimeID(activeLoc.aktifSelesai))}</div>
       `;
@@ -1602,8 +1602,7 @@
       const hasKegiatan = !!getSelectedKegiatan();
       const hasGps = !!state.gps;
       const hasPhoto = !!state.photoDataUrl;
-      const radiusOk = !state.settings.wajibDalamRadius || (state.gps && state.gps.inRadius);
-      $("btn-submit-absen").disabled = !(hasKegiatan && hasGps && hasPhoto && radiusOk);
+      $("btn-submit-absen").disabled = !(hasKegiatan && hasGps && hasPhoto);
     }
 
     // Ubah koordinat menjadi Nama Tempat (prioritas) atau Nama Jalan (tanpa angka lat/lng)
@@ -1682,20 +1681,14 @@
 
           if (activeLoc) {
             const jarakMeter = haversineMeters(lat, lng, activeLoc.lat, activeLoc.lng);
-            const inRadius = jarakMeter <= activeLoc.radiusMeter;
-            state.gps = { lat, lng, akurasiMeter, jarakMeter, inRadius, namaLokasi: activeLoc.nama, alamat: fallbackName };
-            $("gps-status").innerHTML = inRadius
-              ? `<span class="badge badge-ok">Di Dalam Radius (${jarakMeter} m)</span>`
-              : `<span class="badge badge-danger">Di Luar Radius (${jarakMeter} m / maks ${activeLoc.radiusMeter} m)</span>`;
+            state.gps = { lat, lng, akurasiMeter, jarakMeter, inRadius: true, namaLokasi: activeLoc.nama, alamat: fallbackName };
+            $("gps-status").innerHTML = `<span class="badge badge-ok">Jarak: ${jarakMeter} m</span>`;
             $("gps-detail").innerHTML = `Mencari nama tempat/jalan...`;
             updateSubmitEnabled();
 
             const namaTerbaca = await resolvePlaceName(lat, lng, fallbackName);
             state.gps.alamat = namaTerbaca;
-            $("gps-detail").innerHTML = `
-              Lokasi: <strong>${escapeHtml(namaTerbaca)}</strong> • Target: ${escapeHtml(activeLoc.nama)} (±${akurasiMeter} m)
-              ${!inRadius && state.settings.wajibDalamRadius ? `<div style="color:var(--danger); margin-top:4px;">Anda harus berada dalam radius ${activeLoc.radiusMeter} m untuk mengirim absen.</div>` : ""}
-            `;
+            $("gps-detail").innerHTML = `Lokasi: <strong>${escapeHtml(namaTerbaca)}</strong> • Dari titik: ${escapeHtml(activeLoc.nama)}`;
           } else {
             state.gps = { lat, lng, akurasiMeter, jarakMeter: null, inRadius: !state.settings.wajibDalamRadius, namaLokasi: "Belum ditentukan", alamat: "Lokasi tidak diketahui" };
             $("gps-status").innerHTML = `<span class="badge badge-warn">Lokasi Admin Belum Diset</span>`;
@@ -1859,12 +1852,7 @@
         const batasMenit = jmH * 60 + jmM + Number(state.settings.toleransiTelatMenit || 0);
         const sekarangMenit = getMinutesOfDay(new Date());
 
-        let statusKehadiran = "tepat_waktu";
-        if (!state.gps.inRadius) {
-          statusKehadiran = "luar_radius";
-        } else if (sekarangMenit > batasMenit) {
-          statusKehadiran = "terlambat";
-        }
+        const statusKehadiran = sekarangMenit > batasMenit ? "terlambat" : "tepat_waktu";
 
         const absenId = isAdmin ? `${state.authUser.uid}_${tanggal}_${Date.now()}` : `${state.authUser.uid}_${tanggal}`;
         await setDoc(doc(db, "absensi", absenId), {

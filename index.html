@@ -367,6 +367,17 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
+    .thumb-img {
+      width: 62px;
+      height: 62px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      display: block;
+      background: var(--surface-soft);
+    }
+    .thumb-link { display: inline-block; }
+
     .hero-clock {
       font-size: 1.9rem;
       font-weight: 800;
@@ -597,6 +608,7 @@
     <section id="tab-admin" class="hidden">
       <div class="pill-tabs">
         <button type="button" class="pill-tab active" data-admin-sub="monitoring">Monitoring Absen</button>
+        <button type="button" class="pill-tab" data-admin-sub="kegiatan">Kegiatan &amp; Lokasi</button>
         <button type="button" class="pill-tab" data-admin-sub="satker">Master Satker</button>
         <button type="button" class="pill-tab" data-admin-sub="karyawan">Data Karyawan</button>
         <button type="button" class="pill-tab" data-admin-sub="settings">Pengaturan</button>
@@ -614,10 +626,17 @@
         <div class="card">
           <div class="row-between" style="margin-bottom:12px;">
             <h2 style="margin:0;">Data Absensi Pegawai</h2>
-            <button type="button" id="btn-export-csv" class="btn btn-outline btn-sm">Export CSV</button>
+            <div class="row" style="gap:6px;">
+              <button type="button" id="btn-export-pdf" class="btn btn-primary btn-sm">Cetak / Export PDF</button>
+              <button type="button" id="btn-export-csv" class="btn btn-outline btn-sm">Export CSV</button>
+            </div>
           </div>
           <div class="row" style="margin-bottom:12px;">
-            <input id="adm-filter-date" type="date" style="padding:8px 10px; border:1px solid var(--line); border-radius:8px; font-family:inherit;" />
+            <select id="adm-filter-kegiatan" style="padding:8px 10px; border:1px solid var(--line); border-radius:8px; font-family:inherit;">
+              <option value="">Semua Kegiatan</option>
+            </select>
+            <input id="adm-filter-date" type="date" title="Kosongkan untuk Semua Tanggal" style="padding:8px 10px; border:1px solid var(--line); border-radius:8px; font-family:inherit;" />
+            <button type="button" id="btn-adm-all-dates" class="btn btn-outline btn-sm" title="Tampilkan semua tanggal">Semua Tanggal</button>
             <select id="adm-filter-satker" style="padding:8px 10px; border:1px solid var(--line); border-radius:8px; font-family:inherit;">
               <option value="">Semua Satker</option>
             </select>
@@ -628,15 +647,44 @@
               <thead>
                 <tr>
                   <th>Jam</th>
-                  <th>Nama / NIP</th>
+                  <th>Nama &amp; NIP</th>
                   <th>Satker</th>
-                  <th>Status</th>
-                  <th>Jarak</th>
                   <th>Foto</th>
+                  <th>Lokasi</th>
+                  <th>Status</th>
                 </tr>
               </thead>
               <tbody id="adm-absen-body">
                 <tr><td colspan="6" class="muted">Memuat data...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub: Kegiatan & Lokasi (dengan Masa Aktif) -->
+      <div id="admin-sub-kegiatan" class="hidden">
+        <div class="card">
+          <div class="row-between" style="margin-bottom:12px;">
+            <div>
+              <h2 style="margin:0;">Kegiatan &amp; Lokasi Absen</h2>
+              <div class="muted small">Atur nama kegiatan, titik lokasi, radius, dan masa aktif absensi.</div>
+            </div>
+            <button type="button" id="btn-add-kegiatan" class="btn btn-primary btn-sm">+ Tambah Kegiatan</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Kegiatan</th>
+                  <th>Lokasi &amp; Radius</th>
+                  <th>Masa Aktif</th>
+                  <th>Status</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="adm-kegiatan-body">
+                <tr><td colspan="5" class="muted">Memuat kegiatan...</td></tr>
               </tbody>
             </table>
           </div>
@@ -753,6 +801,14 @@
                 <input id="set-lokasi-radius" type="number" min="10" max="10000" value="100" />
               </div>
             </div>
+            <div style="border-top:1px solid var(--line); margin:16px 0 12px; padding-top:14px;">
+              <h3 style="margin-bottom:6px;">Logo Kop Surat Laporan (Opsional)</h3>
+              <div class="field">
+                <label>URL Gambar Logo (PNG/JPG)</label>
+                <input id="set-kop-logo" type="url" placeholder="https://.../logo-kemenag.png (opsional)" />
+                <div class="muted small" style="margin-top:4px;">Jika dikosongkan, laporan tetap tercetak rapi tanpa gambar error.</div>
+              </div>
+            </div>
             <button type="submit" class="btn btn-primary btn-block">Simpan Pengaturan</button>
           </form>
         </div>
@@ -778,6 +834,61 @@
       </button>
     </div>
   </nav>
+
+  <!-- Modal Tambah/Edit Kegiatan & Lokasi -->
+  <div id="modal-kegiatan" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="row-between" style="margin-bottom:12px;">
+        <h2 id="modal-kegiatan-title" style="margin:0;">Tambah Kegiatan &amp; Lokasi</h2>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-close-kegiatan-modal">✕</button>
+      </div>
+      <form id="form-kegiatan">
+        <input type="hidden" id="keg-id" />
+        <div class="field">
+          <label>Nama Kegiatan</label>
+          <input id="keg-nama" type="text" placeholder="Contoh: Hari Kesaktian Pancasila" required />
+        </div>
+        <div class="field">
+          <label>Nama Lokasi / Tempat</label>
+          <input id="keg-lokasi-nama" type="text" placeholder="Contoh: Lapangan Apel Kemenag Lubuklinggau" required />
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Latitude</label>
+            <input id="keg-lat" type="number" step="any" required placeholder="-3.222185" />
+          </div>
+          <div class="field">
+            <label>Longitude</label>
+            <input id="keg-lng" type="number" step="any" required placeholder="102.843995" />
+          </div>
+        </div>
+        <button type="button" id="btn-keg-use-gps" class="btn btn-outline btn-sm btn-block" style="margin-bottom:12px;">
+          📍 Gunakan Lokasi Saya Saat Ini
+        </button>
+        <div class="field">
+          <label>Radius Maksimal (meter)</label>
+          <input id="keg-radius" type="number" min="10" max="10000" value="100" required />
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Masa Aktif Mulai</label>
+            <input id="keg-mulai" type="datetime-local" required />
+          </div>
+          <div class="field">
+            <label>Masa Aktif Selesai</label>
+            <input id="keg-selesai" type="datetime-local" required />
+          </div>
+        </div>
+        <div class="field">
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <input id="keg-aktif" type="checkbox" checked style="width:auto;" />
+            Aktifkan Kegiatan Ini
+          </label>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Simpan Kegiatan &amp; Lokasi</button>
+      </form>
+    </div>
+  </div>
 
   <!-- Modal Tambah/Edit Satker -->
   <div id="modal-satker" class="modal-backdrop hidden">
@@ -939,6 +1050,7 @@
       authUser: null,
       profile: null,
       satkerList: [],
+      kegiatanList: [],
       settings: {
         jamMasuk: "07:30",
         toleransiTelatMenit: 15,
@@ -947,7 +1059,8 @@
         lokasiNama: "",
         lokasiLat: null,
         lokasiLng: null,
-        lokasiRadiusMeter: 100
+        lokasiRadiusMeter: 100,
+        kopLogoUrl: ""
       },
       todayAbsen: null,
       gps: null, // { lat, lng, akurasiMeter, jarakMeter, inRadius }
@@ -1053,11 +1166,94 @@
       return state.satkerList.find((s) => s.id === state.profile?.satkerId) || null;
     }
 
+    function getPhotoThumbUrl(foto, size = 240) {
+      if (!foto) return "";
+      if (foto.thumbnailUrl) return foto.thumbnailUrl;
+      if (foto.fileId) return `https://drive.google.com/thumbnail?id=${encodeURIComponent(foto.fileId)}&sz=w${size}`;
+      const m = String(foto.url || "").match(/\/d\/([a-zA-Z0-9_-]+)/);
+      if (m) return `https://drive.google.com/thumbnail?id=${encodeURIComponent(m[1])}&sz=w${size}`;
+      return foto.url || "";
+    }
+
+    function renderThumbCell(foto) {
+      const thumb = getPhotoThumbUrl(foto, 240);
+      const full = foto?.url || thumb;
+      if (!thumb) return `<span class="muted small">-</span>`;
+      return `<a class="thumb-link" href="${escapeHtml(full)}" target="_blank" rel="noopener" title="Klik untuk memperbesar">
+        <img class="thumb-img" src="${escapeHtml(thumb)}" alt="Foto absen" loading="lazy" />
+      </a>`;
+    }
+
+    async function loadKegiatanList() {
+      try {
+        const snap = await getDocs(collection(db, "kegiatan"));
+        state.kegiatanList = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => String(b.aktifMulai || "").localeCompare(String(a.aktifMulai || "")));
+      } catch (e) {
+        console.warn("Gagal memuat kegiatan:", e);
+        state.kegiatanList = [];
+      }
+    }
+
+    function isKegiatanAktifSekarang(k) {
+      if (!k || k.aktif === false) return false;
+      const now = Date.now();
+      const start = k.aktifMulai ? new Date(k.aktifMulai).getTime() : -Infinity;
+      const end = k.aktifSelesai ? new Date(k.aktifSelesai).getTime() : Infinity;
+      return now >= start && now <= end;
+    }
+
+    function getActiveKegiatan() {
+      return state.kegiatanList.find((k) => isKegiatanAktifSekarang(k)) || null;
+    }
+
+    function formatDateTimeID(str) {
+      if (!str) return "-";
+      const d = new Date(str);
+      if (isNaN(d.getTime())) return str;
+      return new Intl.DateTimeFormat("id-ID", {
+        day: "2-digit", month: "short", year: "numeric",
+        hour: "2-digit", minute: "2-digit", hour12: false
+      }).format(d);
+    }
+
+    function populateKegiatanFilter(selectEl) {
+      const currentVal = selectEl.value;
+      let html = `<option value="">Semua Kegiatan</option>`;
+      for (const k of state.kegiatanList) {
+        html += `<option value="${escapeHtml(k.id)}">${escapeHtml(k.nama)}</option>`;
+      }
+      selectEl.innerHTML = html;
+      if (currentVal && [...selectEl.options].some((o) => o.value === currentVal)) {
+        selectEl.value = currentVal;
+      }
+    }
+
     function getActiveLocation() {
+      // 1. Prioritas utama: Kegiatan & Lokasi yang sedang dalam masa aktif
+      const keg = getActiveKegiatan();
+      if (keg && keg.lat !== null && keg.lat !== undefined && keg.lng !== null && keg.lng !== undefined &&
+          Number.isFinite(Number(keg.lat)) && Number.isFinite(Number(keg.lng))) {
+        return {
+          kegiatanId: keg.id,
+          kegiatanNama: keg.nama,
+          aktifMulai: keg.aktifMulai || "",
+          aktifSelesai: keg.aktifSelesai || "",
+          nama: keg.lokasiNama || keg.nama,
+          lat: Number(keg.lat),
+          lng: Number(keg.lng),
+          radiusMeter: Number(keg.radiusMeter || 100),
+          source: "kegiatan"
+        };
+      }
+      // 2. Fallback: Lokasi global di Pengaturan
       const s = state.settings;
       if (s.lokasiLat !== null && s.lokasiLat !== "" && s.lokasiLng !== null && s.lokasiLng !== "" &&
           Number.isFinite(Number(s.lokasiLat)) && Number.isFinite(Number(s.lokasiLng))) {
         return {
+          kegiatanId: "",
+          kegiatanNama: "",
           nama: s.lokasiNama || "Lokasi Aktif Admin",
           lat: Number(s.lokasiLat),
           lng: Number(s.lokasiLng),
@@ -1065,11 +1261,14 @@
           source: "global"
         };
       }
+      // 3. Fallback: Lokasi satker
       const satker = getMySatker();
       if (satker && satker.lat !== null && satker.lat !== undefined && satker.lat !== "" &&
           satker.lng !== null && satker.lng !== undefined && satker.lng !== "" &&
           Number.isFinite(Number(satker.lat)) && Number.isFinite(Number(satker.lng))) {
         return {
+          kegiatanId: "",
+          kegiatanNama: "",
           nama: satker.nama,
           lat: Number(satker.lat),
           lng: Number(satker.lng),
@@ -1284,7 +1483,7 @@
           <td>${escapeHtml(r.satkerNama)}</td>
           <td>${statusBadge(r.statusKehadiran)}</td>
           <td>${r.lokasi?.jarakMeter ?? "-"} m</td>
-          <td>${r.foto?.url ? `<a href="${escapeHtml(r.foto.url)}" target="_blank" rel="noopener">Lihat</a>` : "-"}</td>
+          <td>${renderThumbCell(r.foto)}</td>
         </tr>
       `).join("");
     }
@@ -1292,7 +1491,7 @@
 
     // ===================== ABSEN DATANG =====================
     async function renderAbsenTab() {
-      await Promise.all([loadSettings(), loadSatkerList(), loadTodayAbsen()]);
+      await Promise.all([loadSettings(), loadSatkerList(), loadKegiatanList(), loadTodayAbsen()]);
       const satker = getMySatker();
       const activeLoc = getActiveLocation();
       state.photoDataUrl = null;
@@ -1331,16 +1530,23 @@
       $("btn-start-cam").disabled = false;
       if (activeLoc) {
         $("absen-info-bar").className = "alert alert-info";
+        const kegLine = activeLoc.kegiatanNama
+          ? `<div><strong>Kegiatan:</strong> ${escapeHtml(activeLoc.kegiatanNama)}</div>`
+          : "";
+        const masaLine = activeLoc.aktifSelesai
+          ? `<div class="small" style="margin-top:2px;">Masa aktif: ${escapeHtml(formatDateTimeID(activeLoc.aktifMulai))} s.d. ${escapeHtml(formatDateTimeID(activeLoc.aktifSelesai))}</div>`
+          : "";
         $("absen-info-bar").innerHTML = `
-          Lokasi aktif: <strong>${escapeHtml(activeLoc.nama)}</strong> (radius <strong>${activeLoc.radiusMeter} m</strong>) •
-          Satker Anda: <strong>${escapeHtml(satker.nama)}</strong> •
-          Batas tepat waktu: <strong>${escapeHtml(state.settings.jamMasuk)}</strong> (+${state.settings.toleransiTelatMenit} mnt)
+          ${kegLine}
+          <div><strong>Lokasi:</strong> ${escapeHtml(activeLoc.nama)} (radius <strong>${activeLoc.radiusMeter} m</strong>)</div>
+          <div class="small" style="margin-top:2px;">Satker Anda: <strong>${escapeHtml(satker.nama)}</strong> • Batas tepat waktu: <strong>${escapeHtml(state.settings.jamMasuk)}</strong> (+${state.settings.toleransiTelatMenit} mnt)</div>
+          ${masaLine}
         `;
       } else {
         $("absen-info-bar").className = "alert alert-warn";
         $("absen-info-bar").innerHTML = `
-          <strong>Lokasi belum ditentukan Admin.</strong> Satker Anda: <strong>${escapeHtml(satker.nama)}</strong>.
-          ${state.settings.wajibDalamRadius ? "Absen dikunci sampai Admin mengatur titik lokasi aktif." : "GPS Anda tetap dicatat saat absen."}
+          <strong>Belum ada kegiatan / lokasi yang aktif saat ini.</strong> Satker Anda: <strong>${escapeHtml(satker.nama)}</strong>.
+          ${state.settings.wajibDalamRadius ? "Absen dikunci sampai Admin mengaktifkan kegiatan &amp; lokasi." : "GPS Anda tetap dicatat saat absen."}
         `;
       }
       $("gps-status").textContent = "Tekan \"Cek Lokasi\" untuk mengambil GPS.";
@@ -1355,6 +1561,64 @@
       $("btn-submit-absen").disabled = !(hasGps && hasPhoto && radiusOk);
     }
 
+    // Ubah koordinat menjadi Nama Tempat (prioritas) atau Nama Jalan (tanpa angka lat/lng)
+    async function resolvePlaceName(lat, lng, fallbackName = "") {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 5000);
+      try {
+        const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1&accept-language=id`;
+        const res = await fetch(url, { signal: controller.signal });
+        if (!res.ok) throw new Error("Reverse geocode gagal");
+        const data = await res.json();
+        const a = data.address || {};
+
+        // 1. Jika ada titik nama tempat / gedung / fasilitas
+        const namaTempat =
+          data.name ||
+          a.amenity || a.building || a.office || a.shop ||
+          a.tourism || a.leisure || a.healthcare ||
+          a.university || a.school || a.college || "";
+
+        if (namaTempat && namaTempat.trim()) {
+          return namaTempat.trim();
+        }
+
+        // 2. Jika tidak ada nama tempat, pakai nama jalan saja
+        const namaJalan = a.road || a.street || a.pedestrian || a.footway || "";
+        if (namaJalan && namaJalan.trim()) {
+          return namaJalan.trim();
+        }
+
+        // 3. Fallback wilayah jika nama tempat & jalan tidak tercatat di peta
+        const wilayah = a.village || a.suburb || a.city_district || a.town || a.city || a.county || "";
+        if (wilayah && wilayah.trim()) {
+          return wilayah.trim();
+        }
+      } catch (e) {
+        console.warn("Gagal mencari nama lokasi:", e);
+      } finally {
+        clearTimeout(timer);
+      }
+      return fallbackName || "Lokasi tidak diketahui";
+    }
+
+    function wrapCanvasLines(ctx, text, maxWidth) {
+      const words = String(text).split(/\s+/);
+      const out = [];
+      let line = "";
+      for (const word of words) {
+        const test = line ? `${line} ${word}` : word;
+        if (ctx.measureText(test).width > maxWidth && line) {
+          out.push(line);
+          line = word;
+        } else {
+          line = test;
+        }
+      }
+      if (line) out.push(line);
+      return out;
+    }
+
     // Ambil GPS
     $("btn-get-gps").addEventListener("click", () => {
       const activeLoc = getActiveLocation();
@@ -1362,29 +1626,41 @@
         showToast("Browser tidak mendukung GPS.");
         return;
       }
-      $("gps-status").textContent = "Mengambil koordinat GPS...";
+      $("gps-status").textContent = "Mengambil lokasi GPS...";
+      $("gps-detail").textContent = "";
       navigator.geolocation.getCurrentPosition(
-        (pos) => {
+        async (pos) => {
           const lat = pos.coords.latitude;
           const lng = pos.coords.longitude;
           const akurasiMeter = Math.round(pos.coords.accuracy || 0);
+          const fallbackName = activeLoc?.nama || "";
+
           if (activeLoc) {
             const jarakMeter = haversineMeters(lat, lng, activeLoc.lat, activeLoc.lng);
             const inRadius = jarakMeter <= activeLoc.radiusMeter;
-            state.gps = { lat, lng, akurasiMeter, jarakMeter, inRadius, namaLokasi: activeLoc.nama };
+            state.gps = { lat, lng, akurasiMeter, jarakMeter, inRadius, namaLokasi: activeLoc.nama, alamat: fallbackName };
             $("gps-status").innerHTML = inRadius
               ? `<span class="badge badge-ok">Di Dalam Radius (${jarakMeter} m)</span>`
               : `<span class="badge badge-danger">Di Luar Radius (${jarakMeter} m / maks ${activeLoc.radiusMeter} m)</span>`;
+            $("gps-detail").innerHTML = `Mencari nama tempat/jalan...`;
+            updateSubmitEnabled();
+
+            const namaTerbaca = await resolvePlaceName(lat, lng, fallbackName);
+            state.gps.alamat = namaTerbaca;
             $("gps-detail").innerHTML = `
-              Target: <strong>${escapeHtml(activeLoc.nama)}</strong> • Koordinat: <code>${lat.toFixed(6)}, ${lng.toFixed(6)}</code> (±${akurasiMeter} m)
+              Lokasi: <strong>${escapeHtml(namaTerbaca)}</strong> • Target: ${escapeHtml(activeLoc.nama)} (±${akurasiMeter} m)
               ${!inRadius && state.settings.wajibDalamRadius ? `<div style="color:var(--danger); margin-top:4px;">Anda harus berada dalam radius ${activeLoc.radiusMeter} m untuk mengirim absen.</div>` : ""}
             `;
           } else {
-            state.gps = { lat, lng, akurasiMeter, jarakMeter: null, inRadius: !state.settings.wajibDalamRadius, namaLokasi: "Belum ditentukan" };
+            state.gps = { lat, lng, akurasiMeter, jarakMeter: null, inRadius: !state.settings.wajibDalamRadius, namaLokasi: "Belum ditentukan", alamat: "Lokasi tidak diketahui" };
             $("gps-status").innerHTML = `<span class="badge badge-warn">Lokasi Admin Belum Diset</span>`;
-            $("gps-detail").innerHTML = `Koordinat Anda: <code>${lat.toFixed(6)}, ${lng.toFixed(6)}</code> (±${akurasiMeter} m)`;
+            $("gps-detail").textContent = "Mencari nama tempat/jalan...";
+            updateSubmitEnabled();
+
+            const namaTerbaca = await resolvePlaceName(lat, lng, "Lokasi tidak diketahui");
+            state.gps.alamat = namaTerbaca;
+            $("gps-detail").innerHTML = `Lokasi: <strong>${escapeHtml(namaTerbaca)}</strong> (±${akurasiMeter} m)`;
           }
-          updateSubmitEnabled();
         },
         (err) => {
           $("gps-status").textContent = "Gagal mengambil GPS: " + err.message;
@@ -1449,26 +1725,30 @@
       const now = new Date();
       const tz = state.settings.timezone || "Asia/Jakarta";
       const waktuStr = `${getTodayStr(tz)} ${formatTime(now, tz)}`;
-      const gpsStr = state.gps
-        ? `${state.gps.lat.toFixed(6)}, ${state.gps.lng.toFixed(6)} (${state.gps.jarakMeter} m)`
-        : "GPS belum dicek";
+      const lokasiLabel = state.gps
+        ? `${state.gps.alamat || state.gps.namaLokasi || "Lokasi tidak diketahui"}${state.gps.jarakMeter !== null && state.gps.jarakMeter !== undefined ? ` (${state.gps.jarakMeter} m)` : ""}`
+        : "Lokasi belum dicek";
 
-      const lines = [
+      const activeKeg = getActiveKegiatan();
+      const rawLines = [
         `${state.profile.nama} (${state.profile.nip})`,
+        ...(activeKeg ? [`Kegiatan: ${activeKeg.nama}`] : []),
         `Satker: ${satker ? `${satker.kode} - ${satker.nama}` : "-"}`,
         `Waktu: ${waktuStr}`,
-        `Lokasi: ${gpsStr}`
+        `Lokasi: ${lokasiLabel}`
       ];
       const pad = 16;
       const fontSize = Math.max(14, Math.round(canvas.width * 0.026));
       const lineH = Math.round(fontSize * 1.42);
+      ctx.font = `600 ${fontSize}px Inter, system-ui, sans-serif`;
+
+      const lines = rawLines.flatMap((l) => wrapCanvasLines(ctx, l, canvas.width - pad * 2));
       const boxH = lines.length * lineH + pad * 1.6;
 
       ctx.fillStyle = "rgba(16, 42, 42, 0.72)";
       ctx.fillRect(0, canvas.height - boxH, canvas.width, boxH);
 
       ctx.fillStyle = "#ffffff";
-      ctx.font = `600 ${fontSize}px Inter, system-ui, sans-serif`;
       lines.forEach((line, i) => {
         ctx.fillText(line, pad, canvas.height - boxH + pad + fontSize * 0.6 + i * lineH);
       });
@@ -1542,11 +1822,14 @@
           nip: state.profile.nip,
           satkerId: satker.id,
           satkerNama: satker.nama,
+          kegiatanId: getActiveKegiatan()?.id || "",
+          kegiatanNama: getActiveKegiatan()?.nama || "",
           tanggal,
           waktu: serverTimestamp(),
           statusKehadiran,
           lokasi: {
             nama: state.gps.namaLokasi || "",
+            alamat: state.gps.alamat || "",
             lat: state.gps.lat,
             lng: state.gps.lng,
             akurasiMeter: state.gps.akurasiMeter,
@@ -1617,10 +1900,11 @@
         document.querySelectorAll(".pill-tab").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         const target = btn.dataset.adminSub;
-        ["monitoring", "satker", "karyawan", "settings"].forEach((s) => {
+        ["monitoring", "kegiatan", "satker", "karyawan", "settings"].forEach((s) => {
           $(`admin-sub-${s}`).classList.toggle("hidden", s !== target);
         });
         if (target === "monitoring") loadAdminAbsen();
+        if (target === "kegiatan") renderAdminKegiatan();
         if (target === "satker") renderAdminSatker();
         if (target === "karyawan") loadAdminUsers();
         if (target === "settings") renderAdminSettings();
@@ -1628,19 +1912,28 @@
     });
 
     async function renderAdminTab() {
-      await loadSatkerList();
+      await Promise.all([loadSettings(), loadSatkerList(), loadKegiatanList()]);
       populateSatkerSelect($("adm-filter-satker"), false, true);
+      populateKegiatanFilter($("adm-filter-kegiatan"));
       loadAdminAbsen();
     }
 
     async function loadAdminAbsen() {
-      const dateVal = $("adm-filter-date").value || getTodayStr();
+      const dateVal = $("adm-filter-date").value;
       const satkerFilter = $("adm-filter-satker").value;
-      const q = query(collection(db, "absensi"), where("tanggal", "==", dateVal));
+      const kegFilter = $("adm-filter-kegiatan").value;
+      const q = dateVal
+        ? query(collection(db, "absensi"), where("tanggal", "==", dateVal))
+        : collection(db, "absensi");
       const snap = await getDocs(q);
       let rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
       if (satkerFilter) rows = rows.filter((r) => r.satkerId === satkerFilter);
-      rows.sort((a, b) => (a.waktu?.seconds || 0) - (b.waktu?.seconds || 0));
+      if (kegFilter) rows = rows.filter((r) => r.kegiatanId === kegFilter);
+      rows.sort((a, b) => {
+        const sc = String(a.satkerNama || "").localeCompare(String(b.satkerNama || ""));
+        if (sc !== 0) return sc;
+        return (a.waktu?.seconds || 0) - (b.waktu?.seconds || 0);
+      });
       state.adminAbsenRows = rows;
 
       $("adm-stat-total").textContent = rows.length;
@@ -1650,21 +1943,177 @@
 
       const tbody = $("adm-absen-body");
       if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="muted">Tidak ada data absen untuk tanggal ${escapeHtml(dateVal)}.</td></tr>`;
+        const label = dateVal ? `tanggal ${escapeHtml(dateVal)}` : "filter yang dipilih";
+        tbody.innerHTML = `<tr><td colspan="6" class="muted">Tidak ada data absen untuk ${label}.</td></tr>`;
         return;
       }
       tbody.innerHTML = rows.map((r) => `
         <tr>
-          <td>${formatTime(r.waktu)}</td>
-          <td><strong>${escapeHtml(r.nama)}</strong><div class="muted small">${escapeHtml(r.nip)}</div></td>
-          <td>${escapeHtml(r.satkerNama)}</td>
+          <td>${formatTime(r.waktu)}<div class="muted small">${escapeHtml(r.tanggal || "")}</div></td>
+          <td><strong>${escapeHtml(r.nama)}</strong><div class="muted small">NIP: ${escapeHtml(r.nip)}</div></td>
+          <td>${escapeHtml(r.satkerNama)}${r.kegiatanNama ? `<div class="muted small">${escapeHtml(r.kegiatanNama)}</div>` : ""}</td>
+          <td>${renderThumbCell(r.foto)}</td>
+          <td class="small">${escapeHtml(r.lokasi?.alamat || r.lokasi?.nama || "-")}${r.lokasi?.jarakMeter !== null && r.lokasi?.jarakMeter !== undefined ? `<div class="muted small">${r.lokasi.jarakMeter} m</div>` : ""}</td>
           <td>${statusBadge(r.statusKehadiran)}</td>
-          <td>${r.lokasi?.jarakMeter ?? "-"} m</td>
-          <td>${r.foto?.url ? `<a href="${escapeHtml(r.foto.url)}" target="_blank" rel="noopener">Lihat</a>` : "-"}</td>
         </tr>
       `).join("");
     }
     $("btn-adm-reload-absen").addEventListener("click", loadAdminAbsen);
+    $("btn-adm-all-dates").addEventListener("click", () => {
+      $("adm-filter-date").value = "";
+      loadAdminAbsen();
+    });
+
+    // Export PDF / Cetak Laporan Resmi Kemenag Kota Lubuklinggau (grouped per satker + foto thumbnail)
+    $("btn-export-pdf").addEventListener("click", () => {
+      if (!state.adminAbsenRows.length) {
+        showToast("Tidak ada data absensi untuk dicetak.");
+        return;
+      }
+
+      const kegVal = $("adm-filter-kegiatan").value;
+      const kegObj = state.kegiatanList.find((k) => k.id === kegVal);
+      const uniqueKegNames = [...new Set(state.adminAbsenRows.map((r) => r.kegiatanNama).filter(Boolean))];
+      const kegiatanLabel = kegObj
+        ? kegObj.nama
+        : (uniqueKegNames.length === 1 ? uniqueKegNames[0] : (uniqueKegNames.length ? uniqueKegNames.join(", ") : "Semua Kegiatan"));
+
+      const dateVal = $("adm-filter-date").value;
+      const tanggalLabel = dateVal || "Semua Tanggal";
+
+      // Kelompokkan per Satker
+      const groups = new Map();
+      state.adminAbsenRows.forEach((r) => {
+        const key = r.satkerNama || "Lainnya";
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(r);
+      });
+
+      const logoUrl = (state.settings.kopLogoUrl || "").trim();
+      const logoHtml = logoUrl
+        ? `<img src="${escapeHtml(logoUrl)}" class="kop-logo" alt="Logo" />`
+        : `<div class="kop-logo-fallback">
+            <svg viewBox="0 0 80 80" width="66" height="66" xmlns="http://www.w3.org/2000/svg">
+              <polygon points="40,4 74,28 61,74 19,74 6,28" fill="#1b7a2c" stroke="#d4af37" stroke-width="3"/>
+              <text x="40" y="45" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold" font-family="Arial,sans-serif">KEMENAG</text>
+            </svg>
+           </div>`;
+
+      let tableRowsHtml = "";
+      for (const [satkerName, items] of groups.entries()) {
+        tableRowsHtml += `
+          <tr class="satker-group">
+            <td colspan="5">SATKER: ${escapeHtml(satkerName.toUpperCase())}</td>
+          </tr>
+        `;
+        items.forEach((r, idx) => {
+          const thumb = getPhotoThumbUrl(r.foto, 260);
+          const jamShort = formatTime(r.waktu).replace(/\./g, ":").slice(0, 5);
+          const lokasiText = r.lokasi?.alamat || r.lokasi?.nama || "-";
+          tableRowsHtml += `
+            <tr>
+              <td class="col-no">${idx + 1}</td>
+              <td class="col-nama"><strong>${escapeHtml(r.nama)}</strong><br/><span>NIP: ${escapeHtml(r.nip || "-")}</span></td>
+              <td class="col-jam">${escapeHtml(jamShort)}</td>
+              <td class="col-foto">${thumb ? `<img src="${escapeHtml(thumb)}" alt="Foto" />` : "-"}</td>
+              <td class="col-lok">${escapeHtml(lokasiText)}</td>
+            </tr>
+          `;
+        });
+        tableRowsHtml += `
+          <tr class="satker-total">
+            <td colspan="5">Total Kehadiran ${escapeHtml(satkerName)}: ${items.length} Orang</td>
+          </tr>
+        `;
+      }
+
+      const printHtml = `<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<title>Laporan Kehadiran - ${escapeHtml(kegiatanLabel)}</title>
+<style>
+  @page { size: A4 portrait; margin: 12mm; }
+  * { box-sizing: border-box; }
+  body { font-family: Calibri, Arial, sans-serif; color: #000; margin: 0; font-size: 11px; }
+  .kop { display: flex; align-items: center; gap: 14px; border-bottom: 3px double #000; padding-bottom: 8px; margin-bottom: 12px; }
+  .kop-logo { width: 68px; height: 68px; object-fit: contain; flex-shrink: 0; }
+  .kop-logo-fallback { width: 68px; height: 68px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .kop-text { flex: 1; text-align: center; line-height: 1.25; }
+  .kop-text .l1 { font-size: 14px; font-weight: bold; }
+  .kop-text .l2 { font-size: 14px; font-weight: bold; }
+  .kop-text .l3 { font-size: 10px; }
+  .title { text-align: center; margin: 10px 0 12px; }
+  .title h1 { font-size: 13px; text-decoration: underline; margin: 0 0 3px; }
+  .title p { font-size: 11px; margin: 0; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  th, td { border: 1px solid #000; padding: 5px 6px; vertical-align: top; word-wrap: break-word; }
+  th { background: #e8eef5; text-align: center; font-size: 11px; font-weight: bold; }
+  .satker-group td { background: #f2f2f2; font-weight: bold; font-size: 11px; padding: 5px 6px; }
+  .satker-total td { text-align: right; font-weight: bold; color: #0f5132; background: #f8faf8; padding: 5px 8px; }
+  .col-no { width: 6%; text-align: center; font-weight: bold; }
+  .col-nama { width: 28%; }
+  .col-jam { width: 10%; text-align: center; font-size: 11px; }
+  .col-foto { width: 18%; text-align: center; vertical-align: middle; padding: 3px; }
+  .col-foto img { width: 72px; height: 72px; object-fit: cover; display: block; margin: 0 auto; }
+  .col-lok { width: 38%; }
+  tr { page-break-inside: avoid; }
+  .no-print { text-align: center; margin: 12px 0; }
+  @media print { .no-print { display: none; } }
+</style>
+</head>
+<body>
+  <div class="no-print">
+    <button onclick="window.print()" style="padding:8px 16px; font-size:13px; cursor:pointer; font-weight:bold;">🖨️ Cetak / Simpan PDF</button>
+  </div>
+  <div class="kop">
+    ${logoHtml}
+    <div class="kop-text">
+      <div class="l1">KEMENTERIAN AGAMA REPUBLIK INDONESIA</div>
+      <div class="l2">KANTOR KEMENTERIAN AGAMA KOTA LUBUKLINGGAU</div>
+      <div class="l3">Jalan Soekarno Hatta KM 15 Petanang Ulu Kota Lubuklinggau 31618</div>
+      <div class="l3">Telepon (0733) 4540316; Faksimili (0733) 4540305</div>
+      <div class="l3">Website: http://sumsel.kemenag.go.id</div>
+      <div class="l3">e-mail: kotalubuklinggau@kemenag.go.id</div>
+    </div>
+  </div>
+  <div class="title">
+    <h1>LAPORAN KEHADIRAN PER SATKER</h1>
+    <p>Kegiatan: ${escapeHtml(kegiatanLabel)} | Tanggal: ${escapeHtml(tanggalLabel)}</p>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th class="col-no">NO</th>
+        <th class="col-nama">NAMA &amp; NIP</th>
+        <th class="col-jam">JAM</th>
+        <th class="col-foto">FOTO</th>
+        <th class="col-lok">LOKASI</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${tableRowsHtml}
+    </tbody>
+  </table>
+  <script>
+    window.addEventListener('load', () => {
+      const imgs = [...document.images];
+      Promise.all(imgs.map((img) => img.complete ? null : new Promise((res) => { img.onload = img.onerror = res; })))
+        .then(() => setTimeout(() => window.print(), 350));
+    });
+  <\/script>
+</body>
+</html>`;
+
+      const win = window.open("", "_blank");
+      if (!win) {
+        showToast("Popup diblokir browser. Izinkan popup untuk mencetak PDF.");
+        return;
+      }
+      win.document.open();
+      win.document.write(printHtml);
+      win.document.close();
+    });
 
     // Export CSV
     $("btn-export-csv").addEventListener("click", () => {
@@ -1673,13 +2122,13 @@
         return;
       }
       const csvCell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-      const header = ["Tanggal", "Jam", "NIP", "Nama", "Satker", "Status", "Jarak (m)", "Latitude", "Longitude", "URL Foto", "Catatan"];
+      const header = ["Tanggal", "Jam", "Kegiatan", "NIP", "Nama", "Satker", "Lokasi", "Status", "Jarak (m)", "URL Foto", "Catatan"];
       const lines = [header.map(csvCell).join(",")];
       state.adminAbsenRows.forEach((r) => {
         lines.push([
-          r.tanggal, formatTime(r.waktu), `'${r.nip}`, r.nama, r.satkerNama,
-          r.statusKehadiran, r.lokasi?.jarakMeter ?? "", r.lokasi?.lat ?? "",
-          r.lokasi?.lng ?? "", r.foto?.url ?? "", r.catatan ?? ""
+          r.tanggal, formatTime(r.waktu), r.kegiatanNama || "", `'${r.nip}`, r.nama, r.satkerNama,
+          r.lokasi?.alamat || r.lokasi?.nama || "", r.statusKehadiran, r.lokasi?.jarakMeter ?? "",
+          r.foto?.url ?? "", r.catatan ?? ""
         ].map(csvCell).join(","));
       });
       const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
@@ -1687,6 +2136,129 @@
       a.href = URL.createObjectURL(blob);
       a.download = `rekap-absensi-${$("adm-filter-date").value || getTodayStr()}.csv`;
       a.click();
+    });
+
+    // ===================== KEGIATAN & LOKASI (MASA AKTIF) =====================
+    async function renderAdminKegiatan() {
+      await loadKegiatanList();
+      populateKegiatanFilter($("adm-filter-kegiatan"));
+      const tbody = $("adm-kegiatan-body");
+      if (!state.kegiatanList.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="muted">Belum ada kegiatan. Klik <strong>+ Tambah Kegiatan</strong> di kanan atas.</td></tr>`;
+        return;
+      }
+      const now = Date.now();
+      tbody.innerHTML = state.kegiatanList.map((k) => {
+        const start = k.aktifMulai ? new Date(k.aktifMulai).getTime() : -Infinity;
+        const end = k.aktifSelesai ? new Date(k.aktifSelesai).getTime() : Infinity;
+        let statusHtml = `<span class="badge badge-danger">Nonaktif</span>`;
+        if (k.aktif !== false) {
+          if (now < start) statusHtml = `<span class="badge badge-info">Akan Datang</span>`;
+          else if (now > end) statusHtml = `<span class="badge badge-warn">Kedaluwarsa</span>`;
+          else statusHtml = `<span class="badge badge-ok">Aktif Sekarang</span>`;
+        }
+        return `
+          <tr>
+            <td><strong>${escapeHtml(k.nama)}</strong></td>
+            <td class="small">${escapeHtml(k.lokasiNama)}<div class="muted small">Radius: ${k.radiusMeter ?? 100} m</div></td>
+            <td class="small">${escapeHtml(formatDateTimeID(k.aktifMulai))}<br/><span class="muted">s.d.</span> ${escapeHtml(formatDateTimeID(k.aktifSelesai))}</td>
+            <td>${statusHtml}</td>
+            <td>
+              <div class="row" style="gap:4px;">
+                <button type="button" class="btn btn-outline btn-sm" onclick="window.__editKegiatan('${escapeHtml(k.id)}')">Edit</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="window.__delKegiatan('${escapeHtml(k.id)}')">Hapus</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function toDateTimeLocalDefault(hour, min) {
+      const today = getTodayStr();
+      return `${today}T${String(hour).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+    }
+
+    $("btn-add-kegiatan").addEventListener("click", () => {
+      $("modal-kegiatan-title").textContent = "Tambah Kegiatan & Lokasi";
+      $("keg-id").value = "";
+      $("keg-nama").value = "";
+      $("keg-lokasi-nama").value = "";
+      $("keg-lat").value = "";
+      $("keg-lng").value = "";
+      $("keg-radius").value = 100;
+      $("keg-mulai").value = toDateTimeLocalDefault(6, 0);
+      $("keg-selesai").value = toDateTimeLocalDefault(11, 0);
+      $("keg-aktif").checked = true;
+      $("modal-kegiatan").classList.remove("hidden");
+    });
+
+    window.__editKegiatan = (id) => {
+      const k = state.kegiatanList.find((x) => x.id === id);
+      if (!k) return;
+      $("modal-kegiatan-title").textContent = "Edit Kegiatan & Lokasi";
+      $("keg-id").value = k.id;
+      $("keg-nama").value = k.nama || "";
+      $("keg-lokasi-nama").value = k.lokasiNama || "";
+      $("keg-lat").value = k.lat ?? "";
+      $("keg-lng").value = k.lng ?? "";
+      $("keg-radius").value = k.radiusMeter ?? 100;
+      $("keg-mulai").value = k.aktifMulai || "";
+      $("keg-selesai").value = k.aktifSelesai || "";
+      $("keg-aktif").checked = k.aktif !== false;
+      $("modal-kegiatan").classList.remove("hidden");
+    };
+
+    window.__delKegiatan = async (id) => {
+      if (!confirm("Yakin ingin menghapus kegiatan ini?")) return;
+      await deleteDoc(doc(db, "kegiatan", id));
+      showToast("Kegiatan dihapus.");
+      renderAdminKegiatan();
+    };
+
+    $("btn-close-kegiatan-modal").addEventListener("click", () => $("modal-kegiatan").classList.add("hidden"));
+
+    $("btn-keg-use-gps").addEventListener("click", () => {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          $("keg-lat").value = pos.coords.latitude.toFixed(6);
+          $("keg-lng").value = pos.coords.longitude.toFixed(6);
+          showToast("Koordinat lokasi kegiatan berhasil diisi.");
+        },
+        (err) => showToast("Gagal ambil GPS: " + err.message)
+      );
+    });
+
+    $("form-kegiatan").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = $("keg-id").value;
+      const mulai = $("keg-mulai").value;
+      const selesai = $("keg-selesai").value;
+      if (mulai && selesai && new Date(selesai) <= new Date(mulai)) {
+        showToast("Waktu selesai harus lebih besar dari waktu mulai.");
+        return;
+      }
+      const data = {
+        nama: $("keg-nama").value.trim(),
+        lokasiNama: $("keg-lokasi-nama").value.trim(),
+        lat: Number($("keg-lat").value),
+        lng: Number($("keg-lng").value),
+        radiusMeter: Number($("keg-radius").value || 100),
+        aktifMulai: mulai,
+        aktifSelesai: selesai,
+        aktif: $("keg-aktif").checked,
+        updatedAt: serverTimestamp()
+      };
+      if (id) {
+        await updateDoc(doc(db, "kegiatan", id), data);
+        showToast("Kegiatan & lokasi diperbarui.");
+      } else {
+        data.createdAt = serverTimestamp();
+        await addDoc(collection(db, "kegiatan"), data);
+        showToast("Kegiatan & lokasi baru ditambahkan.");
+      }
+      $("modal-kegiatan").classList.add("hidden");
+      renderAdminKegiatan();
     });
 
     // Master Satker
@@ -1861,6 +2433,7 @@
       $("set-lokasi-lat").value = state.settings.lokasiLat ?? "";
       $("set-lokasi-lng").value = state.settings.lokasiLng ?? "";
       $("set-lokasi-radius").value = state.settings.lokasiRadiusMeter ?? 100;
+      $("set-kop-logo").value = state.settings.kopLogoUrl || "";
     }
 
     $("btn-set-use-gps").addEventListener("click", () => {
@@ -1884,7 +2457,8 @@
         lokasiNama: $("set-lokasi-nama").value.trim(),
         lokasiLat: $("set-lokasi-lat").value === "" ? null : Number($("set-lokasi-lat").value),
         lokasiLng: $("set-lokasi-lng").value === "" ? null : Number($("set-lokasi-lng").value),
-        lokasiRadiusMeter: $("set-lokasi-radius").value === "" ? 100 : Number($("set-lokasi-radius").value)
+        lokasiRadiusMeter: $("set-lokasi-radius").value === "" ? 100 : Number($("set-lokasi-radius").value),
+        kopLogoUrl: $("set-kop-logo").value.trim()
       };
       await setDoc(doc(db, "settings", "general"), data, { merge: true });
       state.settings = data;
